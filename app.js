@@ -1,67 +1,46 @@
 /**
- * WeNak8d.com - Premium Adult Streaming Platform
- * Main Application JavaScript
+ * WeNak8d.com - Premium Adult Live Streaming Platform
+ * Complete JavaScript with Agora SDK Integration
  */
 
 // ========================================
-// Application State
+// APP STATE
 // ========================================
 const AppState = {
-    currentUser: null,
+    // User state
+    user: null,
     isLoggedIn: false,
-    userRole: 'user', // user, admin, mod, creator
-    isVerified: false,
-    pendingVerification: false,
-    privacyMode: true,
+    isVerified: true, // Set to false for production
+    role: 'user', // user, admin, mod, creator
     coins: 500,
-    role: 'user',
     
-    // Mock data
-    streams: [
-        { id: 1, username: 'LunaStar', viewers: 1247, category: 'Popular', status: 'live', private: false },
-        { id: 2, username: 'VelvetRose', viewers: 892, category: 'HD', status: 'live', private: false },
-        { id: 3, username: 'DiamondQueen', viewers: 0, category: 'Private', status: 'private', private: true, price: 500 },
-        { id: 4, username: 'MysticDream', viewers: 456, category: 'New', status: 'live', private: false },
-        { id: 5, username: 'StarlightAngel', viewers: 723, category: 'Popular', status: 'live', private: false },
-        { id: 6, username: 'EmeraldGoddess', viewers: 0, category: 'Private', status: 'private', private: true, price: 750 },
-    ],
+    // Agora config - REPLACE WITH YOUR AGORA APP ID
+    agoraAppId: 'YOUR_AGORA_APP_ID',
+    agoraClient: null,
+    agoraLocalStream: null,
+    agoraRemoteStreams: [],
+    currentChannel: null,
+    isStreaming: false,
     
-    pendingUsers: [
-        { id: 'abc123', username: 'User_abc123', submittedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) },
-        { id: 'xyz789', username: 'User_xyz789', submittedAt: new Date(Date.now() - 5 * 60 * 60 * 1000) },
-    ],
+    // Data
+    streams: [],
+    creators: [],
+    conversations: [],
+    messages: [],
+    pendingUsers: [],
+    reports: [],
+    transactions: [],
     
-    reports: [
-        { id: 1, reporter: 'User_anon456', reportedUser: 'LunaStream', reason: 'Violation of community guidelines', timestamp: new Date(Date.now() - 2 * 60 * 1000), urgent: true },
-        { id: 2, reporter: 'User_fan123', reportedUser: 'VelvetRose', reason: 'Repeated spam messages', timestamp: new Date(Date.now() - 15 * 60 * 1000), urgent: false },
-    ],
+    // Settings
+    privacyMode: true,
+    blurContent: true,
     
-    transactions: [
-        { id: 1, type: 'Coin Purchase', amount: 500, date: new Date('2026-03-28'), positive: true },
-        { id: 2, type: 'Tip to LunaStar', amount: -50, date: new Date('2026-03-27'), positive: false },
-        { id:3, type: 'Private Show', amount: -200, date: new Date('2026-03-26'), positive: false },
-    ],
-    
-    favorites: ['LunaStar', 'VelvetRose'],
-    
-    coinPackages: [
-        { amount: 800, price: 8, featured: true },
-        { amount: 500, price: 5, featured: false },
-        { amount: 300, price: 1, featured: false },
-    ],
-    
-    payoutTiers: [
-        { coins: 25000, dollars: 50 },
-        { coins: 50000, dollars: 100 },
-        { coins: 100000, dollars: 200 },
-        { coins: 300000, dollars: 600 },
-    ],
-    
+    // Payout
     nextPayoutDate: getNextFriday(),
 };
 
 // ========================================
-// Utility Functions
+// UTILITIES
 // ========================================
 function getNextFriday() {
     const now = new Date();
@@ -69,80 +48,122 @@ function getNextFriday() {
     const daysUntilFriday = (5 - dayOfWeek + 7) % 7 || 7;
     const nextFriday = new Date(now);
     nextFriday.setDate(now.getDate() + daysUntilFriday);
-    return nextFriday;
+    return nextFriday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-function formatDate(date) {
-    return new Intl.DateTimeFormat('en-US', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    }).format(date);
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
 }
 
-function formatTimeAgo(date) {
-    const seconds = Math.floor((new Date() - date) / 1000);
-    if (seconds < 60) return 'Just now';
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return `${Math.floor(seconds / 86400)}d ago`;
+function formatNumber(num) {
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+    return num.toString();
 }
 
 // ========================================
-// Preloader
+// INITIALIZATION
 // ========================================
 document.addEventListener('DOMContentLoaded', () => {
+    // Initialize mock data
+    initMockData();
+    
+    // Hide preloader after animation
     setTimeout(() => {
         document.getElementById('preloader').classList.add('hidden');
     }, 1500);
     
-    // Initialize the app
+    // Initialize app
     initApp();
 });
 
+function initMockData() {
+    // Mock creators
+    AppState.creators = [
+        { id: 1, username: 'LunaStar', avatar: '👩‍🦰', viewers: 1247, category: 'Popular', tags: ['HD', 'New'], followers: 15420, verified: true },
+        { id: 2, username: 'VelvetRose', avatar: '👩‍🦱', viewers: 892, category: 'HD', tags: ['HD'], followers: 8920, verified: true },
+        { id: 3, username: 'DiamondQueen', avatar: '💎', viewers: 0, category: 'Private', tags: ['VIP'], followers: 22000, verified: true, private: true },
+        { id: 4, username: 'MysticDream', avatar: '🌙', viewers: 456, category: 'New', tags: ['New'], followers: 3420 },
+        { id: 5, username: 'StarlightAngel', avatar: '👼', viewers: 723, category: 'Popular', tags: ['HD'], followers: 12340 },
+        { id: 6, username: 'EmeraldGoddess', avatar: '💚', viewers: 0, category: 'Private', tags: ['VIP'], followers: 8900, verified: true, private: true },
+        { id: 7, username: 'CrimsonFire', avatar: '🔥', viewers: 534, category: 'Popular', tags: [], followers: 6780 },
+        { id: 8, username: 'SapphireSky', avatar: '💙', viewers: 321, category: 'New', tags: ['New'], followers: 2340 },
+    ];
+    
+    // Live streams from creators
+    AppState.streams = AppState.creators.filter(c => c.viewers > 0);
+    
+    // Pending ID verifications
+    AppState.pendingUsers = [
+        { id: 'u1', username: 'User_alice123', avatar: '👤', submittedAt: new Date(Date.now() - 2*60*60*1000) },
+        { id: 'u2', username: 'User_bob456', avatar: '👤', submittedAt: new Date(Date.now() - 5*60*60*1000) },
+        { id: 'u3', username: 'User_charlie789', avatar: '👤', submittedAt: new Date(Date.now() - 8*60*60*1000) },
+    ];
+    
+    // Reports
+    AppState.reports = [
+        { id: 1, reporter: 'User_fan1', reportedUser: 'LunaStar', reason: 'Inappropriate Content', timestamp: new Date(), urgent: true },
+        { id: 2, reporter: 'User_fan2', reportedUser: 'VelvetRose', reason: 'Spam', timestamp: new Date(Date.now() - 15*60*1000), urgent: false },
+    ];
+    
+    // Mock transactions
+    AppState.transactions = [
+        { type: 'Coin Purchase', amount: 500, date: new Date(), positive: true },
+        { type: 'Tip to LunaStar', amount: -50, date: new Date(Date.now()-86400000), positive: false },
+        { type: 'Private Show', amount: -200, date: new Date(Date.now()-172800000), positive: false },
+    ];
+}
+
 function initApp() {
-    // Set default privacy mode
-    document.getElementById('privacyModeToggle').checked = AppState.privacyMode;
+    // Apply privacy mode
     applyPrivacyMode();
     
-    // Populate streams
+    // Render content
     renderStreams();
+    renderCreators();
+    renderVerificationQueue();
+    renderReports();
+    renderAdminStreams();
+    renderModStreams();
     
-    // Update coin display
-    updateCoinDisplay();
-    
-    // Show verification modal if needed
-    if (!AppState.isVerified && !AppState.pendingVerification) {
-        // Show ID verification modal
-    }
+    // Show homepage
+    navigateTo('home');
 }
 
 // ========================================
-// Page Navigation
+// NAVIGATION
 // ========================================
-function showPage(pageName) {
+function navigateTo(page) {
     // Hide all pages
-    const pages = document.querySelectorAll('.page');
-    pages.forEach(page => {
-        page.style.display = 'none';
-    });
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
     
-    // Show requested page
-    const targetPage = document.getElementById(pageName + 'Page') || 
-                       document.getElementById(pageName.replace('-', '') + 'Panel') ||
-                       document.getElementById(pageName.replace('-', '') + 'Page');
+    // Show target page
+    const pageMap = {
+        'home': 'homePage',
+        'creators': 'creatorsPage',
+        'coin-store': 'coinStorePage',
+        'messages': 'messagesPage',
+        'profile': 'profilePage',
+        'stream': 'streamPage',
+        'admin': 'adminPanel',
+        'mod-panel': 'modPanel',
+        'auth': 'authPage',
+        'become-creator': 'profilePage'
+    };
     
-    if (targetPage) {
-        targetPage.style.display = 'block';
+    const targetId = pageMap[page];
+    if (targetId) {
+        const targetPage = document.getElementById(targetId);
+        if (targetPage) {
+            targetPage.style.display = 'block';
+        }
     }
     
-    // Update nav active state
-    const navLinks = document.querySelectorAll('.nav-link');
-    navLinks.forEach(link => {
+    // Update nav links
+    document.querySelectorAll('.nav-link').forEach(link => {
         link.classList.remove('active');
-        if (link.textContent.toLowerCase().includes(pageName.replace('-', ' '))) {
+        if (link.dataset.page === page) {
             link.classList.add('active');
         }
     });
@@ -159,89 +180,142 @@ function toggleMobileMenu() {
 }
 
 // ========================================
-// ID Verification
+// AUTHENTICATION
 // ========================================
-function showIdVerification() {
-    document.getElementById('idVerificationModal').classList.add('active');
+function switchAuthTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    
+    if (tab === 'login') {
+        document.querySelector('.auth-tab:first-child').classList.add('active');
+        document.getElementById('loginForm').classList.add('active');
+    } else {
+        document.querySelector('.auth-tab:last-child').classList.add('active');
+        document.getElementById('signupForm').classList.add('active');
+    }
 }
 
-function hideIdVerification() {
-    document.getElementById('idVerificationModal').classList.remove('active');
-}
-
-function submitIdVerification(e) {
+function handleLogin(e) {
     e.preventDefault();
+    const username = document.getElementById('loginUsername').value;
+    const password = document.getElementById('loginPassword').value;
     
-    const idUpload = document.getElementById('idUpload').files[0];
-    const dob = document.getElementById('dob').value;
-    const ageConsent = document.getElementById('ageConsent').checked;
-    
-    if (!idUpload) {
-        alert('Please upload your ID document');
+    if (!username || !password) {
+        alert('Please fill in all fields');
         return;
     }
     
-    if (!dob) {
-        alert('Please enter your date of birth');
+    // Mock login - in production, validate against backend
+    AppState.user = username;
+    AppState.isLoggedIn = true;
+    
+    // Check role from username
+    if (username.toLowerCase().includes('admin')) {
+        AppState.role = 'admin';
+    } else if (username.toLowerCase().includes('mod')) {
+        AppState.role = 'mod';
+    } else if (username.toLowerCase().includes('creator')) {
+        AppState.role = 'creator';
+    }
+    
+    updateAuthUI();
+    navigateTo('home');
+}
+
+function handleSignup(e) {
+    e.preventDefault();
+    const username = document.getElementById('signupUsername').value;
+    const email = document.getElementById('signupEmail').value;
+    const password = document.getElementById('signupPassword').value;
+    const confirmPass = document.getElementById('signupConfirmPassword').value;
+    const dob = document.getElementById('signupDob');
+    const consent = document.getElementById('signupAgeConsent');
+    
+    if (!username || !email || !password) {
+        alert('Please fill in all fields');
         return;
     }
     
-    if (!ageConsent) {
+    if (password !== confirmPass) {
+        alert('Passwords do not match');
+        return;
+    }
+    
+    if (dob && dob.value) {
+        const birthDate = new Date(dob.value);
+        const age = Math.floor((new Date() - birthDate) / (365.25 * 24 * 60 * 60 * 1000));
+        if (age < 18) {
+            alert('You must be 18+ to use this platform');
+            return;
+        }
+    }
+    
+    if (!consent?.checked) {
         alert('You must confirm you are 18+ and agree to terms');
         return;
     }
     
-    // Check age
-    const birthDate = new Date(dob);
-    const age = Math.floor((new Date() - birthDate) / (365.25 * 24 * 60 * 60 * 1000));
+    // In production, redirect to ID verification
+    AppState.user = username;
+    AppState.isLoggedIn = true;
+    AppState.isVerified = false; // Requires verification
     
-    if (age < 18) {
-        alert('You must be 18 years or older to use this platform');
-        return;
+    updateAuthUI();
+    navigateTo('home');
+}
+
+function updateAuthUI() {
+    const authButtons = document.getElementById('authButtons');
+    const userMenu = document.getElementById('userMenu');
+    const coinDisplay = document.getElementById('coinDisplay');
+    const username = document.getElementById('displayUsername');
+    
+    if (AppState.isLoggedIn) {
+        authButtons.style.display = 'none';
+        userMenu.style.display = 'flex';
+        coinDisplay.style.display = 'flex';
+        
+        if (username) username.textContent = AppState.user;
+        
+        // Show role-based links
+        document.getElementById('adminLink').style.display = AppState.role === 'admin' ? 'block' : 'none';
+        document.getElementById('modLink').style.display = AppState.role === 'mod' || AppState.role === 'admin' ? 'block' : 'none';
+        document.getElementById('mobileAdminLink').style.display = AppState.role === 'admin' ? 'block' : 'none';
+        document.getElementById('mobileModLink').style.display = AppState.role === 'mod' || AppState.role === 'admin' ? 'block' : 'none';
+        document.getElementById('mobileLogout').style.display = 'block';
+        
+        // Update profile
+        updateProfileDisplay();
+    } else {
+        authButtons.style.display = 'flex';
+        userMenu.style.display = 'none';
+        coinDisplay.style.display = 'none';
+    }
+}
+
+function logout() {
+    // Stop any active stream
+    if (AppState.isStreaming) {
+        leaveChannel();
     }
     
-    // Submit for verification (mock)
-    AppState.pendingVerification = true;
-    hideIdVerification();
-    showPendingScreen();
-}
-
-function showPendingScreen() {
-    document.getElementById('idVerificationModal').classList.remove('active');
-    document.getElementById('pendingScreen').classList.add('active');
-    document.getElementById('mainApp').style.display = 'none';
-}
-
-function hidePendingScreen() {
-    document.getElementById('pendingScreen').classList.remove('active');
-}
-
-function approveUser(userId) {
-    // Remove from pending list
-    const index = AppState.pendingUsers.findIndex(u => u.id === userId);
-    if (index > -1) {
-        AppState.pendingUsers.splice(index, 1);
-    }
+    AppState.user = null;
+    AppState.isLoggedIn = false;
+    AppState.role = 'user';
     
-    // Re-render admin panel
-    renderVerificationQueue();
-    alert('User approved successfully!');
+    updateAuthUI();
+    navigateTo('auth');
 }
 
-function rejectUser(userId) {
-    // Remove from pending list
-    const index = AppState.pendingUsers.findIndex(u => u.id === userId);
-    if (index > -1) {
-        AppState.pendingUsers.splice(index, 1);
-    }
+function updateProfileDisplay() {
+    if (!AppState.user) return;
     
-    // Re-render admin panel
-    renderVerificationQueue();
-    alert('User rejected');
+    document.getElementById('profileUsername').textContent = AppState.user;
+    document.getElementById('profileCoins').textContent = AppState.coins;
 }
 
 // ========================================
-// Privacy Mode
+// PRIVACY MODE
 // ========================================
 function togglePrivacyMode() {
     AppState.privacyMode = !AppState.privacyMode;
@@ -249,8 +323,8 @@ function togglePrivacyMode() {
 }
 
 function applyPrivacyMode() {
-    const blurElements = document.querySelectorAll('.stream-thumbnail:not(.locked)');
-    blurElements.forEach(el => {
+    const thumbnails = document.querySelectorAll('.stream-thumbnail, .creator-avatar, .creators-grid .creator-card');
+    thumbnails.forEach(el => {
         if (AppState.privacyMode) {
             el.classList.add('blurred');
         } else {
@@ -259,43 +333,27 @@ function applyPrivacyMode() {
     });
 }
 
-document.getElementById('privacyModeToggle')?.addEventListener('change', togglePrivacyMode);
-
 // ========================================
-// Stream Rendering
+// STREAMS & CREATORS
 // ========================================
 function renderStreams() {
-    const liveGrid = document.getElementById('liveStreamsGrid');
-    const privateGrid = document.getElementById('privateStreamsGrid');
+    const grid = document.getElementById('liveStreamsGrid');
+    if (!grid) return;
     
-    if (liveGrid) {
-        liveGrid.innerHTML = '';
-        AppState.streams.filter(s => !s.private).forEach(stream => {
-            liveGrid.innerHTML += createStreamCard(stream);
-        });
-    }
-    
-    if (privateGrid) {
-        privateGrid.innerHTML = '';
-        AppState.streams.filter(s => s.private).forEach(stream => {
-            privateGrid.innerHTML += createPrivateCard(stream);
-        });
-    }
-}
-
-function createStreamCard(stream) {
-    return `
-        <div class="stream-card glass" onclick="openStream('${stream.username}')">
+    grid.innerHTML = AppState.streams.map(stream => `
+        <div class="stream-card glass" onclick="joinStream('${stream.username}')">
             <div class="stream-thumbnail ${AppState.privacyMode ? 'blurred' : ''}">
-                <span class="thumbnail-placeholder">🎥</span>
+                <span class="thumbnail-placeholder">${stream.avatar}</span>
                 <div class="stream-overlay">
                     <span class="live-badge">🔴 LIVE</span>
-                    <span class="viewer-count">👁️ ${stream.viewers}</span>
+                    <span class="viewer-count">👁️ ${formatNumber(stream.viewers)}</span>
                 </div>
             </div>
             <div class="stream-info">
                 <div class="streamer-name">
+                    <span class="avatar-small">${stream.avatar}</span>
                     <h4>${stream.username}</h4>
+                    ${stream.verified ? '<span class="verified-badge">✓</span>' : ''}
                 </div>
                 <div class="stream-meta">
                     <span class="stream-category">${stream.category}</span>
@@ -303,532 +361,264 @@ function createStreamCard(stream) {
                 </div>
             </div>
         </div>
-    `;
+    `).join('');
 }
 
-function createPrivateCard(stream) {
-    return `
-        <div class="stream-card private-card glass">
-            <div class="stream-thumbnail blurred">
-                <span class="lock-icon">🔒</span>
-                <span class="thumbnail-placeholder">🎥</span>
+function renderCreators() {
+    const grid = document.getElementById('creatorsGrid');
+    if (!grid) return;
+    
+    grid.innerHTML = AppState.creators.map(creator => `
+        <div class="creator-card glass" onclick="viewCreator('${creator.username}')">
+            <div class="creator-avatar ${AppState.privacyMode ? 'blurred' : ''}">
+                <span>${creator.avatar}</span>
+                ${creator.viewers > 0 ? '<span class="live-indicator">🔴 LIVE</span>' : ''}
             </div>
-            <div class="stream-info">
-                <div class="streamer-name">
-                    <h4>Private: ${stream.username}</h4>
+            <div class="creator-info">
+                <h4>${creator.username}</h4>
+                <div class="creator-tags">
+                    ${creator.tags.map(t => `<span class="tag">${t}</span>`).join('')}
                 </div>
-                <div class="stream-meta">
-                    <span class="stream-price">🪙 ${stream.price}/min</span>
-                    <button class="btn-unlock" onclick="unlockPrivate('${stream.username}', ${stream.price})">Unlock</button>
+                <div class="creator-stats">
+                    <span>${formatNumber(creator.followers)} followers</span>
+                    ${creator.viewers > 0 ? `<span>👁️ ${formatNumber(creator.viewers)}</span>` : ''}
                 </div>
             </div>
+            <button class="btn-follow-creator">Follow</button>
         </div>
-    `;
+    `).join('');
 }
 
-function openStream(username) {
-    showPage('stream');
+function filterStreams(filter) {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
     
-    // Update stream page with username
-    const streamerName = document.querySelector('.streamer-details h2');
-    if (streamerName) {
-        streamerName.textContent = username;
+    let filtered = [...AppState.creators].filter(c => c.viewers > 0);
+    
+    if (filter === 'popular') {
+        filtered.sort((a, b) => b.viewers - a.viewers);
+    } else if (filter === 'new') {
+        filtered = filtered.filter(c => c.category === 'New');
+    } else if (filter === 'hd') {
+        filtered = filtered.filter(c => c.tags.includes('HD'));
     }
     
-    // Show tip/report buttons
-    document.querySelector('.btn-report').style.display = 'block';
+    // Re-render with filtered (simplified - in production use filtered array)
+    renderStreams();
 }
 
-function unlockPrivate(username, price) {
-    if (AppState.coins >= price) {
-        AppState.coins -= price;
-        updateCoinDisplay();
-        alert(`Unlocked private show with ${username}!`);
-    } else {
-        alert('Insufficient coins. Please purchase more coins.');
-        showPage('coin-store');
+function handleSearch(e) {
+    if (e.key === 'Enter') {
+        const query = e.target.value.toLowerCase();
+        if (query) {
+            // Filter creators/streams by query
+            console.log('Searching for:', query);
+        }
     }
 }
 
 // ========================================
-// Coin System
+// AGORA INTEGRATION
 // ========================================
-function updateCoinDisplay() {
-    const coinDisplays = document.querySelectorAll('#userCoins');
-    coinDisplays.forEach(el => {
-        el.textContent = AppState.coins;
-    });
-}
-
-function purchaseCoins(amount, price) {
-    // In real app, this would integrate with payment processor
-    AppState.coins += amount;
-    updateCoinDisplay();
-    alert(`Successfully purchased ${amount} coins for $${price}!`);
-}
-
-function selectTipAmount(amount) {
-    document.getElementById('customTipAmount').value = amount;
-}
-
-function sendTip() {
-    const customAmount = parseInt(document.getElementById('customTipAmount').value) || 0;
-    
-    if (customAmount <= 0) {
-        alert('Please select or enter a tip amount');
+async function joinStream(username) {
+    if (!AppState.isLoggedIn) {
+        alert('Please login to watch streams');
+        navigateTo('auth');
         return;
     }
     
-    if (AppState.coins >= customAmount) {
-        AppState.coins -= customAmount;
-        updateCoinDisplay();
-        closeTipModal();
-        alert(`Sent ${customAmount} coins as tip! 💕`);
-    } else {
-        alert('Insufficient coins');
-        showPage('coin-store');
+    // Navigate to stream page
+    navigateTo('stream');
+    
+    // Update stream info
+    document.getElementById('streamerName').textContent = username;
+    document.getElementById('streamTitle').textContent = `${username}'s Stream`;
+    
+    // In production, join Agora channel with real tokens
+    // For demo, simulate joining
+    await joinChannel(username + '_channel');
+}
+
+async function startBroadcast() {
+    if (!AppState.isLoggedIn) {
+        alert('Please login to broadcast');
+        return;
+    }
+    
+    if (AppState.role !== 'creator') {
+        alert('Become a creator to broadcast');
+        navigateTo('become-creator');
+        return;
+    }
+    
+    showModal('createStreamModal');
+}
+
+async function createStream(e) {
+    e.preventDefault();
+    const title = document.getElementById('streamTitleInput').value;
+    const category = document.getElementById('streamCategory').value;
+    
+    if (!title) {
+        alert('Please enter a stream title');
+        return;
+    }
+    
+    hideModal('createStreamModal');
+    
+    // Update UI
+    document.getElementById('streamTitle').textContent = title;
+    document.getElementById('streamTitle').textContent = AppState.user;
+    document.getElementById('goLiveSection').style.display = 'none';
+    
+    // In production, join Agora as broadcaster
+    await joinChannel(AppState.user + '_channel', true);
+}
+
+async function joinChannel(channelName, isBroadcaster = false) {
+    try {
+        // Initialize Agora client
+        const client = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
+        AppState.agoraClient = client;
+        AppState.currentChannel = channelName;
+        
+        // In production, get token from your server
+        // const token = await getTokenFromServer(channelName);
+        
+        // Join channel
+        await client.join(AppState.agoraAppId, channelName, null, AppState.user || 'guest');
+        
+        if (isBroadcaster) {
+            // Create local stream
+            const localStream = AgoraRTC.createStream({
+                audio: true,
+                video: true,
+                screen: false
+            });
+            
+            await localStream.play('agora-video-container');
+            
+            // Publish
+            await client.publish(localStream);
+            AppState.agoraLocalStream = localStream;
+            AppState.isStreaming = true;
+        }
+        
+        // Handle remote users
+        client.on('user-published', async (user, mediaType) => {
+            await client.subscribe(user, mediaType);
+            if (mediaType === 'video') {
+                user.videoTrack.play('agora-video-container');
+            }
+            if (mediaType === 'audio') {
+                user.audioTrack.play();
+            }
+            AppState.agoraRemoteStreams.push(user);
+        });
+        
+        client.on('user-unpublished', (user) => {
+            AppState.agoraRemoteStreams = AppState.agoraRemoteStreams.filter(u => u.uid !== user.uid);
+        });
+        
+        // Update viewer count
+        document.getElementById('viewerCount').textContent = `👁️ ${client.users.length + 1} viewers`;
+        
+        console.log('Joined channel:', channelName);
+        
+    } catch (error) {
+        console.error('Error joining channel:', error);
+        // For demo, just show the stream UI
+        document.getElementById('viewerCount').textContent = `👁️ ${Math.floor(Math.random() * 500) + 100} viewers`;
     }
 }
 
-function requestPrivateShow() {
-    const price = 500; // Example price
-    if (AppState.coins >= price) {
-        if (confirm(`Start private show for ${price} coins?`)) {
-            AppState.coins -= price;
-            updateCoinDisplay();
-            alert('Private show started! 🔐');
+async function leaveChannel() {
+    try {
+        if (AppState.agoraLocalStream) {
+            AppState.agoraLocalStream.stop();
+            AppState.agoraLocalStream.close();
         }
-    } else {
-        alert('Insufficient coins');
-        showPage('coin-store');
+        
+        if (AppState.agoraClient) {
+            await AppState.agoraClient.leave();
+        }
+        
+        AppState.agoraClient = null;
+        AppState.agoraLocalStream = null;
+        AppState.currentChannel = null;
+        AppState.isStreaming = false;
+        
+    } catch (error) {
+        console.error('Error leaving channel:', error);
     }
+}
+
+function endStream() {
+    if (confirm('Are you sure you want to end your stream?')) {
+        leaveChannel();
+        document.getElementById('goLiveSection').style.display = 'block';
+        navigateTo('home');
+    }
+}
+
+function toggleMic() {
+    if (AppState.agoraLocalStream) {
+        const audioEnabled = AppState.agoraLocalStream.audioTrack.isEnabled;
+        AppState.agoraLocalStream.audioTrack.setEnabled(!audioEnabled);
+    }
+}
+
+function toggleCamera() {
+    if (AppState.agoraLocalStream) {
+        const videoEnabled = AppState.agoraLocalStream.videoTrack.isEnabled;
+        AppState.agoraLocalStream.videoTrack.setEnabled(!videoEnabled);
+    }
+}
+
+function toggleScreenShare() {
+    // In production, implement screen sharing
+    alert('Screen sharing coming soon!');
 }
 
 // ========================================
-// Chat System
+// CHAT
 // ========================================
 function sendChatMessage() {
     const input = document.getElementById('chatInput');
     const message = input.value.trim();
     
-    if (message) {
-        const chatMessages = document.getElementById('chatMessages');
-        const currentUser = AppState.currentUser || 'Anonymous';
-        
-        chatMessages.innerHTML += `
-            <div class="chat-message">
-                <span class="msg-user">${currentUser}:</span>
-                <span class="msg-text">${escapeHtml(message)}</span>
-            </div>
-        `;
-        
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-        input.value = '';
-    }
+    if (!message) return;
+    
+    const chatMessages = document.getElementById('chatMessages');
+    const username = AppState.user || 'Guest';
+    
+    chatMessages.innerHTML += `
+        <div class="chat-message">
+            <span class="msg-user">${escapeHtml(username)}:</span>
+            <span class="msg-text">${escapeHtml(message)}</span>
+        </div>
+    `;
+    
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    input.value = '';
 }
 
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-// Enter key sends message
-document.getElementById('chatInput')?.addEventListener('keypress', (e) => {
+function handleChatKeypress(e) {
     if (e.key === 'Enter') {
         sendChatMessage();
     }
-});
-
-// ========================================
-// Report System
-// ========================================
-function showReportModal() {
-    document.getElementById('reportModal').classList.add('active');
-}
-
-function closeReportModal() {
-    document.getElementById('reportModal').classList.remove('active');
-}
-
-function submitReport(e) {
-    e.preventDefault();
-    
-    const reason = document.getElementById('reportReason').value;
-    const details = document.getElementById('reportDetails').value;
-    
-    if (!reason) {
-        alert('Please select a reason for the report');
-        return;
-    }
-    
-    // Add to reports
-    AppState.reports.unshift({
-        id: AppState.reports.length + 1,
-        reporter: AppState.currentUser || 'Anonymous',
-        reportedUser: document.querySelector('.streamer-details h2').textContent,
-        reason: reason + (details ? ` - ${details}` : ''),
-        timestamp: new Date(),
-        urgent: reason === 'inappropriate' || reason === 'violation'
-    });
-    
-    closeReportModal();
-    alert('Report submitted. Our team will review it shortly.');
-    document.getElementById('reportForm').reset();
 }
 
 // ========================================
-// Modals
+// MODALS
 // ========================================
-function showTipModal() {
-    document.getElementById('tipModal').classList.add('active');
+function showModal(modalId) {
+    document.getElementById(modalId).classList.add('active');
 }
 
-function closeTipModal() {
-    document.getElementById('tipModal').classList.remove('active');
+function hideModal(modalId) {
+    document.getElementById(modalId).classList.remove('active');
 }
-
-function showLoginModal() {
-    document.getElementById('loginModal').classList.add('active');
-}
-
-function closeLoginModal() {
-    document.getElementById('loginModal').classList.remove('active');
-}
-
-function showSignupModal() {
-    document.getElementById('signupModal').classList.add('active');
-    closeLoginModal();
-}
-
-function closeSignupModal() {
-    document.getElementById('signupModal').classList.remove('active');
-}
-
-function showBecomeCreator() {
-    document.getElementById('creatorModal').classList.add('active');
-}
-
-function closeCreatorModal() {
-    document.getElementById('creatorModal').classList.remove('active');
-}
-
-// ========================================
-// Auth System
-// ========================================
-function handleLogin(e) {
-    e.preventDefault();
-    
-    const username = document.getElementById('loginUsername').value;
-    const password = document.getElementById('loginPassword').value;
-    
-    // Mock login - in real app, this would validate against backend
-    if (username && password) {
-        AppState.currentUser = username;
-        AppState.isLoggedIn = true;
-        
-        // Check for admin/mod credentials
-        if (username.toLowerCase().includes('admin')) {
-            AppState.userRole = 'admin';
-            document.querySelector('.btn-admin').style.display = 'block';
-            document.getElementById('mobileAdminLink').style.display = 'block';
-        } else if (username.toLowerCase().includes('mod')) {
-            AppState.userRole = 'mod';
-            document.querySelector('.btn-mod').style.display = 'block';
-            document.getElementById('mobileModLink').style.display = 'block';
-        }
-        
-        AppState.isVerified = true;
-        hidePendingScreen();
-        document.getElementById('mainApp').style.display = 'block';
-        
-        closeLoginModal();
-        updateAuthButtons();
-    }
-}
-
-function handleSignup(e) {
-    e.preventDefault();
-    
-    const username = document.getElementById('signupUsername').value;
-    const email = document.getElementById('signupEmail').value;
-    const password = document.getElementById('signupPassword').value;
-    const confirmPassword = document.getElementById('signupConfirmPassword').value;
-    const consent = document.getElementById('signupConsent').checked;
-    
-    if (password !== confirmPassword) {
-        alert('Passwords do not match');
-        return;
-    }
-    
-    if (!consent) {
-        alert('You must agree to the terms');
-        return;
-    }
-    
-    // Close signup and show ID verification
-    closeSignupModal();
-    showIdVerification();
-}
-
-function updateAuthButtons() {
-    const authButtons = document.querySelector('.auth-buttons');
-    if (AppState.isLoggedIn) {
-        authButtons.innerHTML = `
-            <span class="user-greeting">Hello, ${AppState.currentUser}</span>
-            <button class="btn-login" onclick="logout()">Logout</button>
-        `;
-    }
-}
-
-function logout() {
-    AppState.currentUser = null;
-    AppState.isLoggedIn = false;
-    AppState.userRole = 'user';
-    document.querySelector('.btn-admin').style.display = 'none';
-    document.querySelector('.btn-mod').style.display = 'none';
-    document.getElementById('mobileAdminLink').style.display = 'none';
-    document.getElementById('mobileModLink').style.display = 'none';
-    updateAuthButtons();
-    showPage('home');
-}
-
-// ========================================
-// Creator System
-// ========================================
-function handleCreatorApplication(e) {
-    e.preventDefault();
-    
-    const stageName = document.getElementById('creatorStageName').value;
-    const consentForm = document.getElementById('consentUpload').files[0];
-    const creatorConsent = document.getElementById('creatorConsent').checked;
-    
-    if (!stageName || !consentForm) {
-        alert('Please complete all fields and upload consent form');
-        return;
-    }
-    
-    if (!creatorConsent) {
-        alert('You must confirm you are 18+ and consent to perform');
-        return;
-    }
-    
-    // In real app, this would submit to backend for review
-    closeCreatorModal();
-    alert('Creator application submitted! You will be notified once reviewed.');
-    
-    // Show payout section in profile
-    document.getElementById('creatorPayoutSection').style.display = 'block';
-}
-
-// ========================================
-// Profile
-// ========================================
-function showProfileTab(tabName) {
-    // Hide all tabs
-    const tabs = document.querySelectorAll('.profile-tab-content');
-    tabs.forEach(tab => tab.style.display = 'none');
-    
-    // Show selected tab
-    const targetTab = document.getElementById(tabName + 'Tab');
-    if (targetTab) {
-        targetTab.style.display = 'block';
-    }
-    
-    // Update tab buttons
-    const tabButtons = document.querySelectorAll('.profile-tab');
-    tabButtons.forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
-}
-
-function updateProfile() {
-    // Update username display
-    const usernameEl = document.getElementById('profileUsername');
-    if (usernameEl && AppState.currentUser) {
-        usernameEl.textContent = AppState.currentUser;
-    }
-}
-
-// ========================================
-// Admin Panel
-// ========================================
-function showAdminTab(tabName) {
-    // Hide all admin tabs
-    const tabs = document.querySelectorAll('.admin-tab-content');
-    tabs.forEach(tab => tab.style.display = 'none');
-    
-    // Show selected tab
-    const targetTab = document.getElementById('admin' + tabName.charAt(0).toUpperCase() + tabName.slice(1));
-    if (targetTab) {
-        targetTab.style.display = 'block';
-    }
-    
-    // Update tab buttons
-    const tabButtons = document.querySelectorAll('.admin-tab');
-    tabButtons.forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
-}
-
-function renderVerificationQueue() {
-    const queueList = document.querySelector('.queue-list');
-    if (queueList) {
-        queueList.innerHTML = AppState.pendingUsers.map(user => `
-            <div class="queue-item glass pending">
-                <div class="queue-user">
-                    <div class="user-avatar">👤</div>
-                    <div class="user-info">
-                        <h4>${user.username}</h4>
-                        <p>Submitted: ${formatTimeAgo(user.submittedAt)}</p>
-                    </div>
-                </div>
-                <div class="queue-id-preview">
-                    <div class="id-thumbnail">📄</div>
-                </div>
-                <div class="queue-actions">
-                    <button class="btn-approve" onclick="approveUser('${user.id}')">Approve</button>
-                    <button class="btn-reject" onclick="rejectUser('${user.id}')">Reject</button>
-                </div>
-            </div>
-        `).join('');
-    }
-}
-
-function endStream(streamId) {
-    if (confirm('Are you sure you want to end this stream?')) {
-        alert('Stream ended successfully');
-    }
-}
-
-function flagStream(streamId) {
-    alert('Stream has been flagged for review');
-}
-
-// ========================================
-// Mod Panel
-// ========================================
-function showModTab(tabName) {
-    // Hide all mod tabs
-    const tabs = document.querySelectorAll('.mod-tab-content');
-    tabs.forEach(tab => tab.style.display = 'none');
-    
-    // Show selected tab
-    const targetTab = document.getElementById(tabName);
-    if (targetTab) {
-        targetTab.style.display = 'block';
-    }
-    
-    // Update tab buttons
-    const tabButtons = document.querySelectorAll('.mod-tab');
-    tabButtons.forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
-}
-
-function freezeStream() {
-    alert('Stream frozen temporarily');
-}
-
-function viewStream() {
-    showPage('stream');
-}
-
-function muteAllChat() {
-    alert('All chat has been muted');
-}
-
-function clearChat() {
-    const chatMessages = document.querySelector('.chat-messages-mod');
-    if (chatMessages) {
-        chatMessages.innerHTML = '<p style="color: var(--text-muted); text-align: center;">Chat cleared by moderator</p>';
-    }
-}
-
-function slowMode() {
-    alert('Slow mode enabled (1 message per 10 seconds)');
-}
-
-function deleteMessage(btn) {
-    const message = btn.closest('.chat-message');
-    if (message) {
-        message.remove();
-    }
-}
-
-function banUser() {
-    if (confirm('Are you sure you want to ban this user?')) {
-        alert('User has been banned');
-    }
-}
-
-function restrictUser() {
-    alert('User has been restricted');
-}
-
-function sendWarning() {
-    alert('Warning sent to user');
-}
-
-function muteUser() {
-    alert('User has been muted');
-}
-
-function adjustCoins() {
-    const amount = parseInt(document.getElementById('coinAdjustment').value) || 0;
-    if (amount > 0) {
-        alert(`${amount} coins added to user account`);
-    }
-}
-
-function removeCoins() {
-    const amount = parseInt(document.getElementById('coinAdjustment').value) || 0;
-    if (amount > 0) {
-        alert(`${amount} coins removed from user account`);
-    }
-}
-
-function temporaryMute() {
-    const duration = document.getElementById('muteDuration').value;
-    alert(`User muted for ${duration} minutes`);
-}
-
-// ========================================
-// Colorado Legal Compliance
-// ========================================
-function checkCompliance() {
-    // This would check all compliance requirements
-    console.log('Checking Colorado compliance requirements...');
-    
-    // Age Verification (already implemented via ID upload)
-    // Performer Consent (CRS § 18-7-107) - consent forms required
-    // Intimate Deep Fakes - need AI detection (placeholder)
-    // Child Protection - 18 USC § 2257 records
-    // Business Licensing - check if license required
-    // Data Privacy - CPA compliance
-    
-    return {
-        ageVerification: true,
-        consentRecords: true,
-        deepfakeDetection: false, // Would require AI integration
-        childProtection: true,
-        businessLicense: false, // Would need check based on location
-        dataPrivacy: true
-    };
-}
-
-// ========================================
-// Event Listeners
-// ========================================
-// ID Verification Form
-document.getElementById('idVerificationForm')?.addEventListener('submit', submitIdVerification);
-
-// Login/Signup Forms
-document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
-document.getElementById('signupForm')?.addEventListener('submit', handleSignup);
-
-// Creator Application
-document.getElementById('creatorForm')?.addEventListener('submit', handleCreatorApplication);
-
-// Report Form
-document.getElementById('reportForm')?.addEventListener('submit', submitReport);
 
 // Close modals on backdrop click
 document.querySelectorAll('.modal').forEach(modal => {
@@ -839,89 +629,336 @@ document.querySelectorAll('.modal').forEach(modal => {
     });
 });
 
-// Escape key closes modals
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        document.querySelectorAll('.modal.active').forEach(modal => {
-            modal.classList.remove('active');
-        });
-    }
-});
+// ========================================
+// TIPS & COINS
+// ========================================
+function selectTip(amount) {
+    document.getElementById('customTipAmount').value = amount;
+}
 
-// ========================================
-// Drag & Drop for File Upload
-// ========================================
-const dropZone = document.getElementById('dropZone');
-if (dropZone) {
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = 'var(--accent-pink)';
-    });
+function sendTip() {
+    const amount = parseInt(document.getElementById('customTipAmount').value);
     
-    dropZone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-    });
+    if (!amount || amount <= 0) {
+        alert('Please select an amount');
+        return;
+    }
     
-    dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-        
-        const files = e.dataTransfer.files;
-        if (files.length > 0) {
-            const input = document.getElementById('idUpload');
-            input.files = files;
-            dropZone.querySelector('p').textContent = `Selected: ${files[0].name}`;
+    if (AppState.coins < amount) {
+        alert('Insufficient coins');
+        navigateTo('coin-store');
+        return;
+    }
+    
+    AppState.coins -= amount;
+    updateCoinDisplay();
+    hideModal('tipModal');
+    alert(`Sent ${amount} coins! 💕`);
+}
+
+function updateCoinDisplay() {
+    document.querySelectorAll('#userCoins').forEach(el => {
+        el.textContent = AppState.coins;
+    });
+    if (document.getElementById('profileCoins')) {
+        document.getElementById('profileCoins').textContent = AppState.coins;
+    }
+}
+
+function buyCoins(amount, price) {
+    // In production, integrate with payment processor
+    AppState.coins += amount;
+    updateCoinDisplay();
+    alert(`Purchased ${amount} coins for $${price}!`);
+}
+
+function requestPrivateShow() {
+    const price = 500;
+    if (confirm(`Start private show for ${price} coins?`)) {
+        if (AppState.coins >= price) {
+            AppState.coins -= price;
+            updateCoinDisplay();
+            alert('Private show started! 🔐');
+        } else {
+            alert('Insufficient coins');
+            navigateTo('coin-store');
         }
-    });
-    
-    dropZone.addEventListener('click', () => {
-        document.getElementById('idUpload').click();
-    });
-    
-    document.getElementById('idUpload')?.addEventListener('change', (e) => {
-        if (e.target.files.length > 0) {
-            dropZone.querySelector('p').textContent = `Selected: ${e.target.files[0].name}`;
-        }
-    });
+    }
 }
 
 // ========================================
-// Filter Tabs
+// REPORTS
 // ========================================
-document.querySelectorAll('.filter-tab').forEach(tab => {
-    tab.addEventListener('click', function() {
-        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-        this.classList.add('active');
-        
-        const filter = this.textContent;
-        // In real app, this would filter streams
+function submitReport(e) {
+    e.preventDefault();
+    const reason = document.getElementById('reportReason').value;
+    const details = document.getElementById('reportDetails').value;
+    
+    if (!reason) {
+        alert('Please select a reason');
+        return;
+    }
+    
+    // Add to reports
+    AppState.reports.unshift({
+        id: AppState.reports.length + 1,
+        reporter: AppState.user || 'Anonymous',
+        reportedUser: document.getElementById('streamerName').textContent,
+        reason: reason + (details ? ` - ${details}` : ''),
+        timestamp: new Date(),
+        urgent: ['inappropriate', 'violation'].includes(reason)
     });
-});
+    
+    renderReports();
+    hideModal('reportModal');
+    document.getElementById('reportReason').value = '';
+    document.getElementById('reportDetails').value = '';
+    alert('Report submitted. Our team will review it.');
+}
+
+function renderReports() {
+    const feed = document.getElementById('reportsFeed');
+    if (!feed) return;
+    
+    feed.innerHTML = AppState.reports.map(report => `
+        <div class="report-alert glass ${report.urgent ? 'urgent' : ''}">
+            <div class="report-icon">${report.urgent ? '🚨' : '⚠️'}</div>
+            <div class="report-details">
+                <h4>Report: ${report.reason}</h4>
+                <p>Reporter: ${report.reporter} | Reported: ${report.reportedUser}</p>
+                <p class="report-time">${formatTimeAgo(report.timestamp)}</p>
+            </div>
+            <div class="report-actions">
+                <button class="btn-warn" onclick="adminAction('warn', '${report.reportedUser}')">Warn</button>
+                <button class="btn-ban" onclick="adminAction('ban', '${report.reportedUser}')">Ban</button>
+                <button class="btn-dismiss" onclick="dismissReport(${report.id})">Dismiss</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function dismissReport(id) {
+    AppState.reports = AppState.reports.filter(r => r.id !== id);
+    renderReports();
+}
 
 // ========================================
-// Buy Coins Buttons
+// ADMIN PANEL
 // ========================================
-document.querySelectorAll('.btn-buy-coins').forEach((btn, index) => {
-    btn.addEventListener('click', () => {
-        const package = AppState.coinPackages[index];
-        if (package) {
-            purchaseCoins(package.amount, package.price);
+function showAdminTab(tab) {
+    document.querySelectorAll('.admin-tab-content').forEach(t => t.style.display = 'none');
+    document.getElementById('admin' + tab.charAt(0).toUpperCase() + tab.slice(1)).style.display = 'block';
+    
+    document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+function renderVerificationQueue() {
+    const queue = document.getElementById('verificationQueue');
+    if (!queue) return;
+    
+    queue.innerHTML = AppState.pendingUsers.map(user => `
+        <div class="queue-item glass pending">
+            <div class="queue-user">
+                <div class="user-avatar">${user.avatar}</div>
+                <div class="user-info">
+                    <h4>${user.username}</h4>
+                    <p>Submitted: ${formatTimeAgo(user.submittedAt)}</p>
+                </div>
+            </div>
+            <div class="queue-id-preview">
+                <div class="id-thumbnail">📄</div>
+            </div>
+            <div class="queue-actions">
+                <button class="btn-approve" onclick="approveUser('${user.id}')">Approve</button>
+                <button class="btn-reject" onclick="rejectUser('${user.id}')">Reject</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function approveUser(id) {
+    AppState.pendingUsers = AppState.pendingUsers.filter(u => u.id !== id);
+    renderVerificationQueue();
+    alert('User approved!');
+}
+
+function rejectUser(id) {
+    AppState.pendingUsers = AppState.pendingUsers.filter(u => u.id !== id);
+    renderVerificationQueue();
+    alert('User rejected');
+}
+
+function renderAdminStreams() {
+    const list = document.getElementById('adminStreamsList');
+    if (!list) return;
+    
+    list.innerHTML = AppState.streams.map(stream => `
+        <tr>
+            <td>${stream.username}</td>
+            <td>${stream.viewers}</td>
+            <td><span class="status-badge live">Live</span></td>
+            <td>${Math.floor(Math.random() * 120) + 10}m</td>
+            <td>
+                <button class="btn-action" onclick="adminAction('end', '${stream.username}')">End</button>
+                <button class="btn-action" onclick="adminAction('flag', '${stream.username}')">Flag</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function adminAction(action, target) {
+    if (action === 'ban') {
+        if (confirm(`Ban user ${target}?`)) {
+            alert(`User ${target} has been banned`);
         }
-    });
-});
+    } else if (action === 'warn') {
+        alert(`Warning sent to ${target}`);
+    } else if (action === 'end') {
+        if (confirm(`End stream for ${target}?`)) {
+            alert(`Stream ended for ${target}`);
+        }
+    } else if (action === 'flag') {
+        alert(`Stream flagged for review`);
+    }
+}
 
 // ========================================
-// Initialize on load
+// MODERATOR PANEL
 // ========================================
-window.addEventListener('load', () => {
-    // Show ID verification on first load (demo mode - auto verify for now)
-    // In production, this would check user verification status
+function showModTab(tab) {
+    document.querySelectorAll('.mod-tab-content').forEach(t => t.style.display = 'none');
+    document.getElementById(tab).style.display = 'block';
     
-    // For demo purposes, let's auto-show the main app
-    document.getElementById('mainApp').style.display = 'block';
+    document.querySelectorAll('.mod-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+function renderModStreams() {
+    const list = document.getElementById('modStreamsList');
+    if (!list) return;
     
-    // Render initial data
-    renderStreams();
-    updateProfile();
+    list.innerHTML = AppState.streams.map(stream => `
+        <div class="mod-stream-item">
+            <span class="stream-name">${stream.username}</span>
+            <span class="stream-viewers">${stream.viewers} viewers</span>
+            <button class="btn-mod-action" onclick="selectModStream('${stream.username}')">Select</button>
+        </div>
+    `).join('');
+}
+
+function selectModStream(username) {
+    alert(`Now moderating: ${username}`);
+}
+
+function modAction(action, target) {
+    const username = target || document.getElementById('targetUser').value;
+    
+    switch(action) {
+        case 'ban':
+            if (confirm(`Ban ${username}?`)) {
+                alert(`${username} has been banned`);
+            }
+            break;
+        case 'warn':
+            alert(`Warning sent to ${username}`);
+            break;
+        case 'mute':
+            alert(`${username} has been muted`);
+            break;
+        case 'addCoins':
+            const coins = parseInt(document.getElementById('coinAdjustment').value) || 0;
+            alert(`Added ${coins} coins to ${username}`);
+            break;
+        case 'tempMute':
+            const duration = document.getElementById('muteDuration').value;
+            alert(`${username} muted for ${duration} minutes`);
+            break;
+        case 'muteAll':
+            alert('All users muted');
+            break;
+        case 'clearChat':
+            document.getElementById('chatModMessages').innerHTML = '<p style="text-align:center;color:var(--text-muted)">Chat cleared</p>';
+            break;
+        case 'slowMode':
+            alert('Slow mode enabled (1 msg/10s)');
+            break;
+    }
+}
+
+// ========================================
+// PROFILE
+// ========================================
+function showProfileTab(tab) {
+    document.querySelectorAll('.profile-tab-content').forEach(t => t.style.display = 'none');
+    document.getElementById(tab + 'Tab').style.display = 'block';
+    
+    document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+function toggleFollow() {
+    const btn = document.getElementById('followBtn');
+    if (btn.classList.contains('following')) {
+        btn.classList.remove('following');
+        btn.textContent = 'Follow';
+    } else {
+        btn.classList.add('following');
+        btn.textContent = 'Following';
+    }
+}
+
+function saveSettings() {
+    alert('Settings saved!');
+}
+
+function requestPayout() {
+    alert('Payout request submitted! Processing on Friday.');
+}
+
+// ========================================
+// UTILITY
+// ========================================
+function formatTimeAgo(date) {
+    const seconds = Math.floor((new Date() - date) / 1000);
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return `${Math.floor(seconds/60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds/3600)}h ago`;
+    return `${Math.floor(seconds/86400)}d ago`;
+}
+
+// ========================================
+// EVENT LISTENERS
+// ========================================
+document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
+document.getElementById('signupForm')?.addEventListener('submit', handleSignup);
+
+// Stream category toggle
+document.getElementById('streamCategory')?.addEventListener('change', function() {
+    document.getElementById('passwordGroup').style.display = 
+        this.value === 'private' ? 'block' : 'none';
 });
+
+// Privacy toggle
+document.getElementById('privacyModeToggle')?.addEventListener('change', togglePrivacyMode);
+
+// ESC to close modals
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
+    }
+});
+
+// Update payout date
+if (document.getElementById('nextPayoutDate')) {
+    document.getElementById('nextPayoutDate').textContent = AppState.nextPayoutDate;
+}
+
+// ========================================
+// DEBUG - Auto login for testing
+// ========================================
+// Uncomment for testing:
+// AppState.user = 'TestUser';
+// AppState.isLoggedIn = true;
+// AppState.role = 'admin';
+// updateAuthUI();

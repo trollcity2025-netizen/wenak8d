@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
+    <!-- Agora SDK -->
+    <script src="https://cdn.agora.io/sdk/release/AgoraRTC_N.js"></script>
 </head>
 <body>
     <!-- Pre-loader -->
@@ -17,98 +19,37 @@
         <div class="loader-text">WeNak8d</div>
     </div>
 
-    <!-- ID Verification Modal -->
-    <div class="id-verification-modal" id="idVerificationModal">
-        <div class="modal-content glass">
-            <div class="modal-header">
-                <h2>🔐 ID Verification Required</h2>
-            </div>
-            <div class="modal-body">
-                <div class="verification-info">
-                    <p>To access WeNak8d.com, you must verify your identity.</p>
-                    <ul>
-                        <li>✅ Secure & Encrypted</li>
-                        <li>✅ 18+ Required</li>
-                        <li>✅ Manual Review (24-48 hours)</li>
-                    </ul>
-                </div>
-                <form id="idVerificationForm">
-                    <div class="form-group">
-                        <label for="idUpload">Upload Government ID</label>
-                        <div class="file-upload-area" id="dropZone">
-                            <input type="file" id="idUpload" accept="image/*,.pdf" required>
-                            <div class="upload-icon">📄</div>
-                            <p>Drag & drop or click to upload</p>
-                            <small>Supported: JPG, PNG, PDF</small>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="dob">Date of Birth</label>
-                        <input type="date" id="dob" required>
-                    </div>
-                    <div class="consent-checkbox">
-                        <input type="checkbox" id="ageConsent" required>
-                        <label for="ageConsent">I confirm I am 18 years or older and agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></label>
-                    </div>
-                    <button type="submit" class="btn-primary">Submit for Verification</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Pending Verification Screen -->
-    <div class="pending-screen" id="pendingScreen">
-        <div class="pending-content glass">
-            <div class="pending-icon">⏳</div>
-            <h2>Pending Verification</h2>
-            <p>Your ID is being reviewed by our team.</p>
-            <div class="pending-status">
-                <div class="status-step active">
-                    <span class="step-icon">📄</span>
-                    <span>ID Submitted</span>
-                </div>
-                <div class="status-step active">
-                    <span class="step-icon">👁️</span>
-                    <span>Under Review</span>
-                </div>
-                <div class="status-step">
-                    <span class="step-icon">✅</span>
-                    <span>Approved</span>
-                </div>
-            </div>
-            <p class="pending-note">Average review time: 24-48 hours</p>
-            <p class="pending-contact">Questions? Contact: verification@wenak8d.com</p>
-        </div>
-    </div>
-
     <!-- Main App Container -->
-    <div class="app-container" id="mainApp" style="display: none;">
+    <div class="app-container" id="mainApp">
         <!-- Top Navigation -->
         <nav class="top-nav glass">
             <div class="nav-left">
-                <a href="#" class="logo" onclick="showPage('home')">
+                <a href="#" class="logo" onclick="navigateTo('home')">
                     <span class="logo-text">WeNak8d</span>
                     <span class="logo-dot">.</span>
                 </a>
                 <div class="nav-links">
-                    <a href="#" onclick="showPage('home')" class="nav-link active">Live Streams</a>
-                    <a href="#" onclick="showPage('private-shows')" class="nav-link">Private Shows</a>
-                    <a href="#" onclick="showPage('coin-store')" class="nav-link">Coin Store</a>
-                    <a href="#" onclick="showPage('messages')" class="nav-link">Messages</a>
-                    <a href="#" onclick="showPage('profile')" class="nav-link">Profile</a>
+                    <a href="#" onclick="navigateTo('home')" class="nav-link active" data-page="home">Live Streams</a>
+                    <a href="#" onclick="navigateTo('creators')" class="nav-link" data-page="creators">Creators</a>
+                    <a href="#" onclick="navigateTo('coin-store')" class="nav-link" data-page="coin-store">Coin Store</a>
+                    <a href="#" onclick="navigateTo('messages')" class="nav-link" data-page="messages">Messages</a>
                 </div>
             </div>
             <div class="nav-right">
-                <div class="coin-balance-display">
+                <div class="coin-balance-display" id="coinDisplay" style="display: none;">
                     <span class="coin-icon">🪙</span>
                     <span id="userCoins">500</span>
                 </div>
-                <div class="auth-buttons">
-                    <button class="btn-login" onclick="showLoginModal()">Login</button>
-                    <button class="btn-signup" onclick="showSignupModal()">Sign Up</button>
+                <div class="auth-buttons" id="authButtons">
+                    <button class="btn-login" onclick="showModal('loginModal')">Login</button>
+                    <button class="btn-signup" onclick="showModal('signupModal')">Sign Up</button>
                 </div>
-                <button class="btn-admin" onclick="showPage('admin')" style="display: none;">Admin</button>
-                <button class="btn-mod" onclick="showPage('mod-panel')" style="display: none;">Mod Panel</button>
+                <div class="user-menu" id="userMenu" style="display: none;">
+                    <button class="btn-profile" onclick="navigateTo('profile')">👤 <span id="displayUsername">User</span></button>
+                    <button class="btn-admin" onclick="navigateTo('admin')" id="adminLink">Admin</button>
+                    <button class="btn-mod" onclick="navigateTo('mod-panel')" id="modLink">Mod</button>
+                    <button class="btn-logout" onclick="logout()">Logout</button>
+                </div>
             </div>
         </nav>
 
@@ -119,16 +60,75 @@
 
         <!-- Mobile Navigation -->
         <div class="mobile-nav" id="mobileNav">
-            <a href="#" onclick="showPage('home')">Live Streams</a>
-            <a href="#" onclick="showPage('private-shows')">Private Shows</a>
-            <a href="#" onclick="showPage('coin-store')">Coin Store</a>
-            <a href="#" onclick="showPage('messages')">Messages</a>
-            <a href="#" onclick="showPage('profile')">Profile</a>
-            <a href="#" onclick="showPage('admin')" id="mobileAdminLink" style="display:none;">Admin Panel</a>
-            <a href="#" onclick="showPage('mod-panel')" id="mobileModLink" style="display:none;">Mod Panel</a>
+            <a href="#" onclick="navigateTo('home')">🔴 Live Streams</a>
+            <a href="#" onclick="navigateTo('creators')">👙 Creators</a>
+            <a href="#" onclick="navigateTo('coin-store')">🪙 Coin Store</a>
+            <a href="#" onclick="navigateTo('messages')">💬 Messages</a>
+            <a href="#" onclick="navigateTo('profile')">👤 Profile</a>
+            <a href="#" onclick="navigateTo('admin')" id="mobileAdminLink" style="display:none;">🛡️ Admin Panel</a>
+            <a href="#" onclick="navigateTo('mod-panel')" id="mobileModLink" style="display:none;">🧑‍💼 Mod Panel</a>
+            <a href="#" onclick="logout()" id="mobileLogout" style="display:none;">🚪 Logout</a>
         </div>
 
-        <!-- Homepage -->
+        <!-- AUTH PAGE (Login/Signup) -->
+        <div class="page auth-page" id="authPage">
+            <div class="auth-container">
+                <div class="auth-hero">
+                    <h1>Welcome to <span class="brand">WeNak8d</span></h1>
+                    <p>Discreet Live Entertainment</p>
+                </div>
+                <div class="auth-forms glass">
+                    <div class="auth-tabs">
+                        <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+                        <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+                    </div>
+                    
+                    <!-- Login Form -->
+                    <form id="loginForm" class="auth-form active">
+                        <div class="form-group">
+                            <label>Username or Email</label>
+                            <input type="text" id="loginUsername" placeholder="Enter username or email" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="loginPassword" placeholder="Enter password" required>
+                        </div>
+                        <button type="submit" class="btn-primary btn-full">Login</button>
+                    </form>
+                    
+                    <!-- Signup Form -->
+                    <form id="signupForm" class="auth-form">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="signupUsername" placeholder="Choose a username" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="signupPassword" placeholder="Create a password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" id="signupConfirmPassword" placeholder="Confirm password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" id="signupDob" required>
+                        </div>
+                        <div class="consent-checkbox">
+                            <input type="checkbox" id="signupAgeConsent" required>
+                            <label for="signupAgeConsent">I am 18+ and agree to <a href="#">Terms</a> & <a href="#">Privacy</a></label>
+                        </div>
+                        <button type="submit" class="btn-primary btn-full">Create Account</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOMEPAGE -->
         <div class="page home-page" id="homePage">
             <!-- Hero Section -->
             <section class="hero-section">
@@ -136,7 +136,7 @@
                     <h1>Discreet Live Entertainment</h1>
                     <p>Watch privately. Pay securely. Stay anonymous.</p>
                     <div class="search-bar glass">
-                        <input type="text" placeholder="Search streamers...">
+                        <input type="text" id="searchInput" placeholder="Search creators..." onkeyup="handleSearch(event)">
                         <button class="search-btn">🔍</button>
                     </div>
                     <div class="hero-features">
@@ -156,10 +156,10 @@
                 </div>
             </section>
 
-            <!-- Privacy Mode Toggle -->
+            <!-- Privacy Toggle -->
             <div class="privacy-toggle-container">
                 <label class="privacy-toggle">
-                    <input type="checkbox" id="privacyModeToggle">
+                    <input type="checkbox" id="privacyModeToggle" checked onchange="togglePrivacyMode()">
                     <span class="toggle-slider"></span>
                     <span class="toggle-label">Privacy Mode (Blur Content)</span>
                 </label>
@@ -170,49 +170,250 @@
                 <div class="section-header">
                     <h2>🔴 Live Now</h2>
                     <div class="filter-tabs">
-                        <button class="filter-tab active">All</button>
-                        <button class="filter-tab">Popular</button>
-                        <button class="filter-tab">New</button>
-                        <button class="filter-tab">HD</button>
+                        <button class="filter-tab active" onclick="filterStreams('all')">All</button>
+                        <button class="filter-tab" onclick="filterStreams('popular')">Popular</button>
+                        <button class="filter-tab" onclick="filterStreams('new')">New</button>
+                        <button class="filter-tab" onclick="filterStreams('hd')">HD</button>
                     </div>
                 </div>
                 <div class="streams-grid" id="liveStreamsGrid">
-                    <!-- Stream cards will be populated by JS -->
-                </div>
-            </section>
-
-            <!-- Private Streams -->
-            <section class="private-streams-section">
-                <div class="section-header">
-                    <h2>🔐 Private Streams</h2>
-                </div>
-                <div class="streams-grid" id="privateStreamsGrid">
-                    <!-- Private stream cards -->
+                    <!-- Stream cards populated by JS -->
                 </div>
             </section>
 
             <!-- Quick Actions -->
             <section class="quick-actions">
-                <div class="action-card glass" onclick="showPage('coin-store')">
+                <div class="action-card glass" onclick="navigateTo('coin-store')">
                     <span class="action-icon">🪙</span>
                     <span class="action-text">Buy Coins</span>
                 </div>
-                <div class="action-card glass" onclick="showPage('profile')">
-                    <span class="action-icon">👤</span>
-                    <span class="action-text">My Profile</span>
-                </div>
-                <div class="action-card glass" onclick="showBecomeCreator()">
+                <div class="action-card glass" onclick="navigateTo('become-creator')">
                     <span class="action-icon">🎥</span>
                     <span class="action-text">Become a Creator</span>
+                </div>
+                <div class="action-card glass" onclick="navigateTo('messages')">
+                    <span class="action-icon">💬</span>
+                    <span class="action-text">Messages</span>
                 </div>
             </section>
         </div>
 
-        <!-- Coin Store Page -->
-        <div class="page coin-store-page" id="coinStorePage" style="display: none;">
+        <!-- CREATORS PAGE -->
+        <div class="page creators-page" id="creatorsPage">
+            <section class="creators-section">
+                <h1>👙 Our Creators</h1>
+                <p class="section-subtitle">Discover and follow your favorite performers</p>
+                
+                <div class="creators-grid" id="creatorsGrid">
+                    <!-- Creator cards populated by JS -->
+                </div>
+            </section>
+        </div>
+
+        <!-- LIVE STREAM PAGE -->
+        <div class="page stream-page" id="streamPage">
+            <div class="stream-container">
+                <div class="stream-main">
+                    <!-- Agora Video Player -->
+                    <div class="video-player glass" id="videoPlayer">
+                        <div id="agora-video-container">
+                            <div class="video-placeholder" id="localVideo">
+                                <p>📹 Your camera preview</p>
+                            </div>
+                        </div>
+                        <div class="stream-overlay">
+                            <div class="stream-status">
+                                <span class="live-badge" id="liveBadge">🔴 LIVE</span>
+                                <span class="viewer-count" id="viewerCount">👁️ 0 viewers</span>
+                            </div>
+                            <div class="stream-title">
+                                <h3 id="streamTitle">Stream Title</h3>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stream Controls -->
+                    <div class="stream-controls">
+                        <button class="btn-control" onclick="toggleMic()">🎤 Mic</button>
+                        <button class="btn-control" onclick="toggleCamera()">📷 Camera</button>
+                        <button class="btn-control" onclick="toggleScreenShare()">🖥️ Share</button>
+                        <button class="btn-control end-stream" onclick="endStream()">⏹️ End Stream</button>
+                    </div>
+                    
+                    <!-- Stream Info -->
+                    <div class="stream-info">
+                        <div class="streamer-info">
+                            <div class="streamer-avatar" id="streamerAvatar">👤</div>
+                            <div class="streamer-details">
+                                <h2 id="streamerName">Streamer Name</h2>
+                                <p id="streamerStatus">Live from: Private Studio</p>
+                            </div>
+                            <button class="btn-follow" id="followBtn" onclick="toggleFollow()">Follow</button>
+                        </div>
+                        <div class="stream-actions">
+                            <button class="btn-tip" onclick="showModal('tipModal')">💰 Tip Coins</button>
+                            <button class="btn-private-show" onclick="requestPrivateShow()">🔐 Private Show</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Go Live Button (for creators) -->
+                    <div class="go-live-section" id="goLiveSection">
+                        <button class="btn-go-live" onclick="startBroadcast()">📡 Start Broadcasting</button>
+                    </div>
+                </div>
+                
+                <!-- Chat -->
+                <div class="stream-chat glass">
+                    <div class="chat-header">
+                        <h3>Live Chat</h3>
+                        <span class="chat-count" id="chatCount">0 online</span>
+                    </div>
+                    <div class="chat-messages" id="chatMessages">
+                        <!-- Chat messages populated by JS -->
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Send a message..." onkeypress="handleChatKeypress(event)">
+                        <button onclick="sendChatMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Report Button -->
+            <button class="btn-report" onclick="showModal('reportModal')">⚠️ Report</button>
+        </div>
+
+        <!-- MESSAGES PAGE -->
+        <div class="page messages-page" id="messagesPage">
+            <section class="messages-section">
+                <h1>💬 Messages</h1>
+                <div class="messages-container glass">
+                    <div class="conversations-list" id="conversationsList">
+                        <!-- Conversations populated by JS -->
+                        <div class="empty-state">
+                            <p>No messages yet</p>
+                        </div>
+                    </div>
+                    <div class="chat-area" id="chatArea">
+                        <div class="no-chat-selected">
+                            <p>Select a conversation to start chatting</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PROFILE PAGE -->
+        <div class="page profile-page" id="profilePage">
+            <section class="profile-section">
+                <div class="profile-header glass">
+                    <div class="profile-avatar" id="profileAvatar">👤</div>
+                    <div class="profile-info">
+                        <h2 id="profileUsername">Username</h2>
+                        <div class="profile-badges">
+                            <span class="badge verified">✓ Verified</span>
+                            <span class="badge creator" id="creatorBadge" style="display:none;">🎥 Creator</span>
+                        </div>
+                        <div class="profile-stats">
+                            <div class="stat">
+                                <span class="stat-value" id="profileFollowers">0</span>
+                                <span class="stat-label">Followers</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-value" id="profileFollowing">0</span>
+                                <span class="stat-label">Following</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-value" id="profileCoins">500</span>
+                                <span class="stat-label">Coins</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-actions">
+                    <button class="btn-edit-profile" onclick="showModal('editProfileModal')">✏️ Edit Profile</button>
+                    <button class="btn-buy-coins" onclick="navigateTo('coin-store')">🪙 Buy Coins</button>
+                </div>
+
+                <div class="profile-tabs">
+                    <button class="profile-tab active" onclick="showProfileTab('favorites')">Favorites</button>
+                    <button class="profile-tab" onclick="showProfileTab('history')">History</button>
+                    <button class="profile-tab" onclick="showProfileTab('settings')">Settings</button>
+                </div>
+
+                <div class="profile-content">
+                    <div class="profile-tab-content" id="favoritesTab">
+                        <div class="favorites-grid" id="favoritesGrid">
+                            <p class="empty-state">No favorites yet</p>
+                        </div>
+                    </div>
+                    <div class="profile-tab-content" id="historyTab" style="display:none;">
+                        <div class="history-list" id="historyList">
+                            <p class="empty-state">No viewing history</p>
+                        </div>
+                    </div>
+                    <div class="profile-tab-content" id="settingsTab" style="display:none;">
+                        <div class="settings-section glass">
+                            <h3>🔒 Privacy Settings</h3>
+                            <div class="setting-item">
+                                <label>Blur Content by Default</label>
+                                <input type="checkbox" id="settingBlurDefault" checked>
+                            </div>
+                            <div class="setting-item">
+                                <label>Hide Online Status</label>
+                                <input type="checkbox" id="settingHideOnline">
+                            </div>
+                            <div class="setting-item">
+                                <label>Private Messages Only</label>
+                                <input type="checkbox" id="settingPrivateMessages">
+                            </div>
+                            <div class="setting-item">
+                                <label>Anonymous Username</label>
+                                <input type="checkbox" id="settingAnonymous" checked>
+                            </div>
+                        </div>
+                        <div class="settings-section glass">
+                            <h3>🔔 Notification Settings</h3>
+                            <div class="setting-item">
+                                <label>Stream Notifications</label>
+                                <input type="checkbox" id="settingStreamNotif" checked>
+                            </div>
+                            <div class="setting-item">
+                                <label>Message Notifications</label>
+                                <input type="checkbox" id="settingMsgNotif" checked>
+                            </div>
+                        </div>
+                        <button class="btn-save-settings" onclick="saveSettings()">Save Settings</button>
+                    </div>
+                </div>
+
+                <!-- Creator Payout Section -->
+                <div class="creator-section glass" id="creatorPayoutSection" style="display:none;">
+                    <h3>💰 Creator Dashboard</h3>
+                    <div class="payout-stats">
+                        <div class="payout-stat">
+                            <span class="payout-value" id="creatorEarnings">0</span>
+                            <span class="payout-label">Total Earnings</span>
+                        </div>
+                        <div class="payout-stat">
+                            <span class="payout-value" id="creatorBalance">0</span>
+                            <span class="payout-label">Available Balance</span>
+                        </div>
+                    </div>
+                    <div class="payout-schedule">
+                        <p>Next Payout: <span id="nextPayoutDate">Friday</span></p>
+                        <p class="payout-method">Method: PayPal / CashApp / Venmo</p>
+                    </div>
+                    <button class="btn-request-payout" onclick="requestPayout()">Request Payout</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- COIN STORE PAGE -->
+        <div class="page coin-store-page" id="coinStorePage">
             <section class="coin-store-section">
                 <h1>🪙 Coin Store</h1>
-                <p class="coin-store-subtitle">Purchase coins to unlock private shows and tip your favorite creators</p>
+                <p class="coin-store-subtitle">Purchase coins to unlock private shows and tip creators</p>
                 
                 <div class="coin-packages">
                     <div class="coin-card glass featured">
@@ -220,398 +421,99 @@
                         <div class="coin-amount">800</div>
                         <div class="coin-icon-large">🪙</div>
                         <div class="coin-price">$8.00</div>
-                        <button class="btn-buy-coins">Buy Now</button>
+                        <button class="btn-buy-coins" onclick="buyCoins(800, 8)">Buy Now</button>
                     </div>
                     <div class="coin-card glass">
                         <div class="coin-amount">500</div>
                         <div class="coin-icon-large">🪙</div>
                         <div class="coin-price">$5.00</div>
-                        <button class="btn-buy-coins">Buy Now</button>
+                        <button class="btn-buy-coins" onclick="buyCoins(500, 5)">Buy Now</button>
                     </div>
                     <div class="coin-card glass">
                         <div class="coin-amount">300</div>
                         <div class="coin-icon-large">🪙</div>
                         <div class="coin-price">$1.00</div>
-                        <button class="btn-buy-coins">Buy Now</button>
+                        <button class="btn-buy-coins" onclick="buyCoins(300, 1)">Buy Now</button>
                     </div>
                 </div>
 
-                <!-- Manual Payment Info -->
                 <div class="manual-payment-info glass">
                     <h3>💳 Manual Payment Methods</h3>
-                    <p>For manual payments, contact support with your payment proof:</p>
+                    <p>For manual payments, contact support with payment proof:</p>
                     <div class="payment-methods">
-                        <div class="payment-method">📱 CashApp</div>
-                        <div class="payment-method">💰 Venmo</div>
-                        <div class="payment-method">🏦 PayPal</div>
+                        <div class="payment-method">📱 CashApp: $wenak8d</div>
+                        <div class="payment-method">💰 Venmo: @wenak8d</div>
+                        <div class="payment-method">🏦 PayPal: payments@wenak8d.com</div>
                     </div>
-                    <p class="payment-note">Payments processed within 24 hours</p>
+                    <p class="payment-note">⚠️ Payments processed within 24 hours. Include your username!</p>
                 </div>
             </section>
         </div>
 
-        <!-- Private Shows Page -->
-        <div class="page private-shows-page" id="privateShowsPage" style="display: none;">
-            <section class="private-shows-section">
-                <h1>🔐 Private Shows</h1>
-                <p class="section-subtitle">Exclusive one-on-one experiences with your favorite creators</p>
-                
-                <div class="private-shows-grid">
-                    <div class="private-show-card glass">
-                        <div class="show-thumbnail blurred">
-                            <div class="lock-icon">🔒</div>
-                        </div>
-                        <div class="show-info">
-                            <h3>Private Room: LunaStar</h3>
-                            <p class="show-price">🪙 500 coins/minute</p>
-                            <button class="btn-unlock">Unlock with Coins</button>
-                        </div>
-                    </div>
-                    <div class="private-show-card glass">
-                        <div class="show-thumbnail blurred">
-                            <div class="lock-icon">🔒</div>
-                        </div>
-                        <div class="show-info">
-                            <h3>Private Room: DiamondQueen</h3>
-                            <p class="show-price">🪙 750 coins/minute</p>
-                            <button class="btn-unlock">Unlock with Coins</button>
-                        </div>
-                    </div>
-                    <div class="private-show-card glass">
-                        <div class="show-thumbnail blurred">
-                            <div class="lock-icon">🔒</div>
-                        </div>
-                        <div class="show-info">
-                            <h3>Private Room: VelvetRose</h3>
-                            <p class="show-price">🪙 600 coins/minute</p>
-                            <button class="btn-unlock">Unlock with Coins</button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- Live Stream Page -->
-        <div class="page stream-page" id="streamPage" style="display: none;">
-            <div class="stream-container">
-                <div class="stream-main">
-                    <div class="video-player glass" id="videoPlayer">
-                        <div class="stream-overlay">
-                            <div class="live-badge">🔴 LIVE</div>
-                            <div class="viewer-count">👁️ 1,247 viewers</div>
-                        </div>
-                        <div class="video-placeholder">
-                            <p>Stream Video Placeholder</p>
-                        </div>
-                    </div>
-                    <div class="stream-info">
-                        <div class="streamer-info">
-                            <div class="streamer-avatar">👤</div>
-                            <div class="streamer-details">
-                                <h2>LunaStar</h2>
-                                <p>Live from: Private Studio</p>
-                            </div>
-                            <button class="btn-follow">Follow</button>
-                        </div>
-                        <div class="stream-actions">
-                            <button class="btn-tip" onclick="showTipModal()">💰 Tip Coins</button>
-                            <button class="btn-private-show" onclick="requestPrivateShow()">🔐 Start Private Show</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="stream-chat glass">
-                    <div class="chat-header">
-                        <h3>Live Chat</h3>
-                        <span class="chat-count">247 online</span>
-                    </div>
-                    <div class="chat-messages" id="chatMessages">
-                        <div class="chat-message">
-                            <span class="msg-user">User123:</span>
-                            <span class="msg-text">Hello! Great stream! 🌟</span>
-                        </div>
-                        <div class="chat-message">
-                            <span class="msg-user">AnonUser:</span>
-                            <span class="msg-text">Love the energy! 🔥</span>
-                        </div>
-                        <div class="chat-message">
-                            <span class="msg-user">DiamondFan:</span>
-                            <span class="msg-text">You're amazing! 💎</span>
-                        </div>
-                    </div>
-                    <div class="chat-input">
-                        <input type="text" placeholder="Send a message..." id="chatInput">
-                        <button onclick="sendChatMessage()">Send</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Report Button -->
-            <button class="btn-report" onclick="showReportModal()">⚠️ Report User</button>
-        </div>
-
-        <!-- Messages Page -->
-        <div class="page messages-page" id="messagesPage" style="display: none;">
-            <section class="messages-section">
-                <h1>💬 Messages</h1>
-                <div class="messages-container glass">
-                    <div class="conversations-list">
-                        <div class="conversation active">
-                            <div class="conv-avatar">👤</div>
-                            <div class="conv-info">
-                                <h4>LunaStar</h4>
-                                <p>Thanks for the tip! 💕</p>
-                            </div>
-                            <span class="conv-time">2m ago</span>
-                        </div>
-                        <div class="conversation">
-                            <div class="conv-avatar">👤</div>
-                            <div class="conv-info">
-                                <h4>VelvetRose</h4>
-                                <p>See you tonight!</p>
-                            </div>
-                            <span class="conv-time">1h ago</span>
-                        </div>
-                    </div>
-                    <div class="chat-area">
-                        <div class="chat-header">
-                            <h3>LunaStar</h3>
-                        </div>
-                        <div class="chat-messages-area">
-                            <div class="msg received">Hey! Thanks for following!</div>
-                            <div class="msg sent">You're welcome! Great stream! 🎉</div>
-                            <div class="msg received">Thank you so much! 💕</div>
-                        </div>
-                        <div class="chat-input-area">
-                            <input type="text" placeholder="Type a message...">
-                            <button>Send</button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- User Profile Page -->
-        <div class="page profile-page" id="profilePage" style="display: none;">
-            <section class="profile-section">
-                <div class="profile-header glass">
-                    <div class="profile-avatar">👤</div>
-                    <div class="profile-info">
-                        <h2 id="profileUsername">User123</h2>
-                        <div class="profile-stats">
-                            <div class="stat">
-                                <span class="stat-value">500</span>
-                                <span class="stat-label">Coins</span>
-                            </div>
-                            <div class="stat">
-                                <span class="stat-value">12</span>
-                                <span class="stat-label">Favorites</span>
-                            </div>
-                            <div class="stat">
-                                <span class="stat-value">Verified</span>
-                                <span class="stat-label">Status</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="profile-tabs">
-                    <button class="profile-tab active" onclick="showProfileTab('favorites')">Favorites</button>
-                    <button class="profile-tab" onclick="showProfileTab('transactions')">Transactions</button>
-                    <button class="profile-tab" onclick="showProfileTab('settings')">Privacy Settings</button>
-                </div>
-
-                <div class="profile-content">
-                    <div class="profile-tab-content" id="favoritesTab">
-                        <div class="favorites-grid">
-                            <div class="favorite-card glass">
-                                <div class="fav-avatar">👤</div>
-                                <span>LunaStar</span>
-                                <button class="btn-watch">Watch</button>
-                            </div>
-                            <div class="favorite-card glass">
-                                <div class="fav-avatar">👤</div>
-                                <span>VelvetRose</span>
-                                <button class="btn-watch">Watch</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="profile-tab-content" id="transactionsTab" style="display: none;">
-                        <div class="transactions-list">
-                            <div class="transaction glass">
-                                <div class="tx-info">
-                                    <span class="tx-type">Coin Purchase</span>
-                                    <span class="tx-date">2026-03-28</span>
-                                </div>
-                                <span class="tx-amount positive">+500 🪙</span>
-                            </div>
-                            <div class="transaction glass">
-                                <div class="tx-info">
-                                    <span class="tx-type">Tip to LunaStar</span>
-                                    <span class="tx-date">2026-03-27</span>
-                                </div>
-                                <span class="tx-amount negative">-50 🪙</span>
-                            </div>
-                            <div class="transaction glass">
-                                <div class="tx-info">
-                                    <span class="tx-type">Private Show</span>
-                                    <span class="tx-date">2026-03-26</span>
-                                </div>
-                                <span class="tx-amount negative">-200 🪙</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="profile-tab-content" id="settingsTab" style="display: none;">
-                        <div class="privacy-settings glass">
-                            <h3>🛡️ Privacy Settings</h3>
-                            <div class="setting-item">
-                                <label>Anonymous Username</label>
-                                <input type="checkbox" checked>
-                            </div>
-                            <div class="setting-item">
-                                <label>Blur Content by Default</label>
-                                <input type="checkbox" checked>
-                            </div>
-                            <div class="setting-item">
-                                <label>Hide Online Status</label>
-                                <input type="checkbox">
-                            </div>
-                            <div class="setting-item">
-                                <label>Private Messaging Only</label>
-                                <input type="checkbox">
-                            </div>
-                            <button class="btn-save-settings">Save Settings</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Creator Payout Section -->
-                <div class="creator-payout-section glass" id="creatorPayoutSection" style="display: none;">
-                    <h3>💰 Creator Payout Dashboard</h3>
-                    <div class="payout-stats">
-                        <div class="payout-stat">
-                            <span class="payout-value">25,000</span>
-                            <span class="payout-label">Current Balance</span>
-                        </div>
-                        <div class="payout-stat">
-                            <span class="payout-value">$50</span>
-                            <span class="payout-label">Pending Payout</span>
-                        </div>
-                    </div>
-                    <div class="payout-tiers">
-                        <div class="tier active">
-                            <span class="tier-coins">25,000 🪙</span>
-                            <span class="tier-value">→ $50</span>
-                        </div>
-                        <div class="tier">
-                            <span class="tier-coins">50,000 🪙</span>
-                            <span class="tier-value">→ $100</span>
-                        </div>
-                        <div class="tier">
-                            <span class="tier-coins">100,000 🪙</span>
-                            <span class="tier-value">→ $200</span>
-                        </div>
-                        <div class="tier">
-                            <span class="tier-coins">300,000 🪙</span>
-                            <span class="tier-value">→ $600</span>
-                        </div>
-                    </div>
-                    <div class="payout-info">
-                        <p>Next Payout: Friday, April 3, 2026</p>
-                        <p class="payout-method">Method: PayPal / CashApp / Venmo (Manual)</p>
-                    </div>
-                    <button class="btn-request-payout">Request Payout</button>
-                </div>
-            </section>
-        </div>
-
-        <!-- Admin Panel -->
-        <div class="page admin-panel" id="adminPanel" style="display: none;">
+        <!-- ADMIN PANEL -->
+        <div class="page admin-panel" id="adminPanel">
             <section class="admin-section">
                 <div class="admin-header">
                     <h1>🛡️ Admin Panel</h1>
                     <div class="admin-stats">
                         <div class="admin-stat glass">
-                            <span class="stat-number">1,247</span>
+                            <span class="stat-number" id="totalUsers">1,247</span>
                             <span class="stat-label">Total Users</span>
                         </div>
                         <div class="admin-stat glass">
-                            <span class="stat-number">23</span>
+                            <span class="stat-number" id="pendingVerifications">23</span>
                             <span class="stat-label">Pending ID</span>
                         </div>
                         <div class="admin-stat glass">
-                            <span class="stat-number">18</span>
-                            <span class="stat-label">Active Streams</span>
+                            <span class="stat-number" id="activeStreams">18</span>
+                            <span class="stat-label">Live Streams</span>
                         </div>
                         <div class="admin-stat glass">
-                            <span class="stat-number">$4,532</span>
+                            <span class="stat-number" id="todayRevenue">$4,532</span>
                             <span class="stat-label">Today's Revenue</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="admin-tabs">
-                    <button class="admin-tab active" onclick="showAdminTab('dashboard')">Dashboard</button>
-                    <button class="admin-tab" onclick="showAdminTab('verification')">ID Verification</button>
-                    <button class="admin-tab" onclick="showAdminTab('streams')">Stream Monitoring</button>
-                    <button class="admin-tab" onclick="showAdminTab('reports')">Reports</button>
-                    <button class="admin-tab" onclick="showAdminTab('payments')">Payments</button>
-                    <button class="admin-tab" onclick="showAdminTab('compliance')">Compliance</button>
+                    <button class="admin-tab active" onclick="showAdminTab('dashboard')">📊 Dashboard</button>
+                    <button class="admin-tab" onclick="showAdminTab('verification')">✅ ID Verification</button>
+                    <button class="admin-tab" onclick="showAdminTab('streams')">📹 Streams</button>
+                    <button class="admin-tab" onclick="showAdminTab('reports')">⚠️ Reports</button>
+                    <button class="admin-tab" onclick="showAdminTab('payments')">💳 Payments</button>
+                    <button class="admin-tab" onclick="showAdminTab('compliance')">⚖️ Compliance</button>
                 </div>
 
-                <!-- Admin Dashboard -->
                 <div class="admin-tab-content" id="adminDashboard">
                     <div class="dashboard-overview glass">
-                        <h3>📊 Overview</h3>
-                        <div class="overview-charts">
-                            <div class="chart-placeholder">Revenue Chart</div>
-                            <div class="chart-placeholder">User Activity</div>
+                        <h3>📊 Platform Overview</h3>
+                        <div class="overview-stats">
+                            <div class="overview-stat">
+                                <span class="overview-label">Online Users</span>
+                                <span class="overview-value">342</span>
+                            </div>
+                            <div class="overview-stat">
+                                <span class="overview-label">Total Streams Today</span>
+                                <span class="overview-value">156</span>
+                            </div>
+                            <div class="overview-stat">
+                                <span class="overview-label">Reports Pending</span>
+                                <span class="overview-value">7</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- ID Verification Queue -->
-                <div class="admin-tab-content" id="adminVerification" style="display: none;">
+                <div class="admin-tab-content" id="adminVerification" style="display:none;">
                     <div class="verification-queue">
                         <h3>📋 ID Verification Queue</h3>
-                        <div class="queue-list">
-                            <div class="queue-item glass pending">
-                                <div class="queue-user">
-                                    <div class="user-avatar">👤</div>
-                                    <div class="user-info">
-                                        <h4>User_abc123</h4>
-                                        <p>Submitted: 2 hours ago</p>
-                                    </div>
-                                </div>
-                                <div class="queue-id-preview">
-                                    <div class="id-thumbnail">📄</div>
-                                </div>
-                                <div class="queue-actions">
-                                    <button class="btn-approve" onclick="approveUser('abc123')">Approve</button>
-                                    <button class="btn-reject" onclick="rejectUser('abc123')">Reject</button>
-                                </div>
-                            </div>
-                            <div class="queue-item glass pending">
-                                <div class="queue-user">
-                                    <div class="user-avatar">👤</div>
-                                    <div class="user-info">
-                                        <h4>User_xyz789</h4>
-                                        <p>Submitted: 5 hours ago</p>
-                                    </div>
-                                </div>
-                                <div class="queue-id-preview">
-                                    <div class="id-thumbnail">📄</div>
-                                </div>
-                                <div class="queue-actions">
-                                    <button class="btn-approve" onclick="approveUser('xyz789')">Approve</button>
-                                    <button class="btn-reject" onclick="rejectUser('xyz789')">Reject</button>
-                                </div>
-                            </div>
+                        <div class="queue-list" id="verificationQueue">
+                            <!-- Queue items populated by JS -->
                         </div>
                     </div>
                 </div>
 
-                <!-- Stream Monitoring -->
-                <div class="admin-tab-content" id="adminStreams" style="display: none;">
+                <div class="admin-tab-content" id="adminStreams" style="display:none;">
                     <div class="stream-monitoring">
                         <h3>🎥 Active Streams</h3>
                         <div class="streams-table glass">
@@ -621,181 +523,82 @@
                                         <th>Streamer</th>
                                         <th>Viewers</th>
                                         <th>Status</th>
+                                        <th>Duration</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>LunaStar</td>
-                                        <td>247</td>
-                                        <td><span class="status-badge live">Live</span></td>
-                                        <td>
-                                            <button class="btn-action" onclick="endStream('luna')">End</button>
-                                            <button class="btn-action" onclick="flagStream('luna')">Flag</button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>VelvetRose</td>
-                                        <td>189</td>
-                                        <td><span class="status-badge live">Live</span></td>
-                                        <td>
-                                            <button class="btn-action" onclick="endStream('velvet')">End</button>
-                                            <button class="btn-action" onclick="flagStream('velvet')">Flag</button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>DiamondQueen</td>
-                                        <td>Private</td>
-                                        <td><span class="status-badge private">Private</span></td>
-                                        <td>
-                                            <button class="btn-action" onclick="endStream('diamond')">End</button>
-                                            <button class="btn-action" onclick="flagStream('diamond')">Flag</button>
-                                        </td>
-                                    </tr>
+                                <tbody id="adminStreamsList">
+                                    <!-- Streams populated by JS -->
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
 
-                <!-- Reports -->
-                <div class="admin-tab-content" id="adminReports" style="display: none;">
+                <div class="admin-tab-content" id="adminReports" style="display:none;">
                     <div class="reports-center">
                         <h3>⚠️ Report Alert Center</h3>
                         <div class="reports-feed" id="reportsFeed">
-                            <div class="report-alert glass urgent">
-                                <div class="report-icon">🚨</div>
-                                <div class="report-details">
-                                    <h4>Report: Inappropriate Content</h4>
-                                    <p>Reporter: User_anon456 | Stream: LunaStar</p>
-                                    <p>Reason: Violation of community guidelines</p>
-                                    <p class="report-time">2 minutes ago</p>
-                                </div>
-                                <div class="report-actions">
-                                    <button class="btn-warn" onclick="warnUser()">Warn</button>
-                                    <button class="btn-ban" onclick="banUser()">Ban</button>
-                                    <button class="btn-dismiss">Dismiss</button>
-                                </div>
-                            </div>
-                            <div class="report-alert glass">
-                                <div class="report-icon">⚠️</div>
-                                <div class="report-details">
-                                    <h4>Report: Spam</h4>
-                                    <p>Reporter: User_fan123 | Stream: VelvetRose</p>
-                                    <p>Reason: Repeated spam messages</p>
-                                    <p class="report-time">15 minutes ago</p>
-                                </div>
-                                <div class="report-actions">
-                                    <button class="btn-warn">Warn</button>
-                                    <button class="btn-ban">Ban</button>
-                                    <button class="btn-dismiss">Dismiss</button>
-                                </div>
-                            </div>
+                            <!-- Reports populated by JS -->
                         </div>
                     </div>
                 </div>
 
-                <!-- Payments -->
-                <div class="admin-tab-content" id="adminPayments" style="display: none;">
+                <div class="admin-tab-content" id="adminPayments" style="display:none;">
                     <div class="payment-center">
                         <h3>💳 Payment & Payout Center</h3>
                         <div class="payment-stats glass">
                             <div class="payment-stat">
-                                <span class="stat-value">$12,450</span>
+                                <span class="stat-value" id="totalRevenue">$12,450</span>
                                 <span class="stat-label">Total Revenue</span>
                             </div>
                             <div class="payment-stat">
-                                <span class="stat-value">$3,200</span>
+                                <span class="stat-value" id="pendingPayouts">$3,200</span>
                                 <span class="stat-label">Pending Payouts</span>
                             </div>
                         </div>
                         <div class="payout-queue glass">
-                            <h4>📅 Scheduled Friday Payouts</h4>
-                            <div class="payout-requests">
-                                <div class="payout-request">
-                                    <span class="creator-name">LunaStar</span>
-                                    <span class="payout-amount">$150</span>
-                                    <span class="payout-method">PayPal</span>
-                                    <button class="btn-process">Process</button>
-                                </div>
-                                <div class="payout-request">
-                                    <span class="creator-name">VelvetRose</span>
-                                    <span class="payout-amount">$200</span>
-                                    <span class="payout-method">CashApp</span>
-                                    <button class="btn-process">Process</button>
-                                </div>
-                                <div class="payout-request">
-                                    <span class="creator-name">DiamondQueen</span>
-                                    <span class="payout-amount">$350</span>
-                                    <span class="payout-method">Venmo</span>
-                                    <button class="btn-process">Process</button>
-                                </div>
+                            <h4>📅 Friday Payout Queue</h4>
+                            <div class="payout-requests" id="payoutRequests">
+                                <!-- Payouts populated by JS -->
                             </div>
-                        </div>
-                        <div class="transaction-history glass">
-                            <h4>📜 Transaction History</h4>
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>User</th>
-                                        <th>Type</th>
-                                        <th>Amount</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>2026-03-28</td>
-                                        <td>User_abc</td>
-                                        <td>Coin Purchase</td>
-                                        <td>$8.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td>2026-03-28</td>
-                                        <td>User_xyz</td>
-                                        <td>Coin Purchase</td>
-                                        <td>$5.00</td>
-                                    </tr>
-                                </tbody>
-                            </table>
                         </div>
                     </div>
                 </div>
 
-                <!-- Compliance -->
-                <div class="admin-tab-content" id="adminCompliance" style="display: none;">
+                <div class="admin-tab-content" id="adminCompliance" style="display:none;">
                     <div class="compliance-section">
                         <h3>⚖️ Colorado Legal Compliance</h3>
                         <div class="compliance-items">
                             <div class="compliance-item glass">
-                                <h4>📋 Age Verification Records</h4>
-                                <p>All users must verify 18+ status via ID upload</p>
-                                <button class="btn-manage">Manage Records</button>
+                                <h4>📋 Age Verification</h4>
+                                <p>Users must verify 18+ via ID upload</p>
+                                <span class="compliance-status active">✓ Active</span>
                             </div>
                             <div class="compliance-item glass">
-                                <h4>✍️ Performer Consent Records</h4>
-                                <p>Model releases and consent forms (CRS § 18-7-107)</p>
-                                <button class="btn-manage">Manage Consent</button>
+                                <h4>✍️ Performer Consent (CRS § 18-7-107)</h4>
+                                <p>Model releases required for all performers</p>
+                                <span class="compliance-status active">✓ Active</span>
                             </div>
                             <div class="compliance-item glass">
                                 <h4>🤖 Deep Fake Detection</h4>
-                                <p>AI detection for non-consensual intimate imagery</p>
-                                <button class="btn-manage">AI Settings</button>
+                                <p>AI detection for non-consensual imagery</p>
+                                <span class="compliance-status">⚠ Placeholder</span>
                             </div>
                             <div class="compliance-item glass">
                                 <h4>👶 18 USC § 2257 Records</h4>
-                                <p>Performer age documentation for explicit content</p>
-                                <button class="btn-manage">View Records</button>
+                                <p>Performer age documentation</p>
+                                <span class="compliance-status active">✓ Active</span>
                             </div>
                             <div class="compliance-item glass">
                                 <h4>📍 Colorado Business License</h4>
-                                <p>Sexually Oriented Business license status</p>
-                                <button class="btn-manage">License Info</button>
+                                <p>SOB license status</p>
+                                <span class="compliance-status">⚠ Check Required</span>
                             </div>
                             <div class="compliance-item glass">
                                 <h4>🔒 CPA Compliance</h4>
-                                <p>Colorado Privacy Act data handling requirements</p>
-                                <button class="btn-manage">Privacy Settings</button>
+                                <p>Colorado Privacy Act requirements</p>
+                                <span class="compliance-status active">✓ Active</span>
                             </div>
                         </div>
                     </div>
@@ -803,76 +606,60 @@
             </section>
         </div>
 
-        <!-- Moderator Panel -->
-        <div class="page mod-panel" id="modPanel" style="display: none;">
+        <!-- MODERATOR PANEL -->
+        <div class="page mod-panel" id="modPanel">
             <section class="mod-section">
                 <div class="mod-header">
                     <h1>🧑‍💼 Moderator Panel</h1>
                 </div>
 
                 <div class="mod-tabs">
-                    <button class="mod-tab active" onclick="showModTab('modDashboard')">Dashboard</button>
-                    <button class="mod-tab" onclick="showModTab('modChat')">Chat Moderation</button>
-                    <button class="mod-tab" onclick="showModTab('modUsers')">User Management</button>
+                    <button class="mod-tab active" onclick="showModTab('modDashboard')">📊 Dashboard</button>
+                    <button class="mod-tab" onclick="showModTab('modChat')">💬 Chat</button>
+                    <button class="mod-tab" onclick="showModTab('modUsers')">👥 Users</button>
                 </div>
 
-                <!-- Mod Dashboard -->
                 <div class="mod-tab-content" id="modDashboard">
                     <div class="mod-dashboard glass">
                         <h3>📊 Active Streams</h3>
-                        <div class="mod-streams-list">
-                            <div class="mod-stream-item">
-                                <span class="stream-name">LunaStar</span>
-                                <span class="stream-viewers">247 viewers</span>
-                                <button class="btn-mod-action" onclick="freezeStream()">❄️ Freeze</button>
-                                <button class="btn-mod-action" onclick="viewStream()">View</button>
-                            </div>
-                            <div class="mod-stream-item">
-                                <span class="stream-name">VelvetRose</span>
-                                <span class="stream-viewers">189 viewers</span>
-                                <button class="btn-mod-action" onclick="freezeStream()">❄️ Freeze</button>
-                                <button class="btn-mod-action" onclick="viewStream()">View</button>
-                            </div>
+                        <div class="mod-streams-list" id="modStreamsList">
+                            <!-- Streams populated by JS -->
                         </div>
                     </div>
                 </div>
 
-                <!-- Chat Moderation -->
-                <div class="mod-tab-content" id="modChat" style="display: none;">
+                <div class="mod-tab-content" id="modChat" style="display:none;">
                     <div class="chat-mod-panel glass">
                         <h3>💬 Chat Moderation</h3>
                         <div class="quick-actions-bar">
-                            <button class="btn-mod-action" onclick="muteAllChat()">Mute All</button>
-                            <button class="btn-mod-action" onclick="clearChat()">Clear Chat</button>
-                            <button class="btn-mod-action" onclick="slowMode()">Slow Mode</button>
+                            <button class="btn-mod-action" onclick="modAction('muteAll')">🔇 Mute All</button>
+                            <button class="btn-mod-action" onclick="modAction('clearChat')">🗑️ Clear Chat</button>
+                            <button class="btn-mod-action" onclick="modAction('slowMode')">🐢 Slow Mode</button>
+                            <button class="btn-mod-action" onclick="modAction('enableMod')">🛡️ Mod Only</button>
                         </div>
-                        <div class="chat-messages-mod">
-                            <div class="chat-message">
-                                <span class="msg-user">User123:</span>
-                                <span class="msg-text">Hello! Great stream!</span>
-                                <button class="btn-msg-action" onclick="deleteMessage(this)">🗑️</button>
-                            </div>
+                        <div class="chat-messages-mod" id="chatModMessages">
+                            <p style="text-align: center; color: var(--text-muted);">Select a stream to moderate</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- User Management -->
-                <div class="mod-tab-content" id="modUsers" style="display: none;">
+                <div class="mod-tab-content" id="modUsers" style="display:none;">
                     <div class="user-mod-panel glass">
                         <h3>👥 User Management</h3>
                         <div class="mod-user-actions">
                             <div class="action-group">
                                 <h4>Quick Actions</h4>
-                                <button class="btn-mod-action" onclick="banUser()">🚫 Ban User</button>
-                                <button class="btn-mod-action" onclick="restrictUser()">🔒 Restrict</button>
-                                <button class="btn-mod-action" onclick="sendWarning()">⚠️ Send Warning</button>
-                                <button class="btn-mod-action" onclick="muteUser()">🔇 Mute User</button>
+                                <input type="text" id="targetUser" placeholder="Username">
+                                <button class="btn-mod-action" onclick="modAction('ban')">🚫 Ban User</button>
+                                <button class="btn-mod-action" onclick="modAction('restrict')">🔒 Restrict</button>
+                                <button class="btn-mod-action" onclick="modAction('warn')">⚠️ Warn</button>
+                                <button class="btn-mod-action" onclick="modAction('mute')">🔇 Mute</button>
                             </div>
                             <div class="action-group">
                                 <h4>Coin Adjustments</h4>
-                                <input type="number" placeholder="Amount" id="coinAdjustment">
-                                <button class="btn-mod-action" onclick="adjustCoins()">+ Add Coins</button>
-                                <button class="btn-mod-action" onclick="removeCoins()">- Remove Coins</button>
+                                <input type="number" id="coinAdjustment" placeholder="Amount">
+                                <button class="btn-mod-action" onclick="modAction('addCoins')">+ Add Coins</button>
+                                <button class="btn-mod-action" onclick="modAction('removeCoins')">- Remove Coins</button>
                             </div>
                             <div class="action-group">
                                 <h4>Time Restrictions</h4>
@@ -882,7 +669,7 @@
                                     <option value="60">1 hour</option>
                                     <option value="1440">24 hours</option>
                                 </select>
-                                <button class="btn-mod-action" onclick="temporaryMute()">⏱️ Temp Mute</button>
+                                <button class="btn-mod-action" onclick="modAction('tempMute')">⏱️ Temp Mute</button>
                             </div>
                         </div>
                     </div>
@@ -891,150 +678,85 @@
         </div>
     </div>
 
+    <!-- MODALS -->
+    
     <!-- Report Modal -->
-    <div class="modal report-modal" id="reportModal">
+    <div class="modal" id="reportModal">
         <div class="modal-content glass">
             <div class="modal-header">
                 <h2>⚠️ Report User</h2>
-                <button class="modal-close" onclick="closeReportModal()">×</button>
+                <button class="modal-close" onclick="hideModal('reportModal')">×</button>
             </div>
             <div class="modal-body">
-                <form id="reportForm">
+                <form onsubmit="submitReport(event)">
                     <div class="form-group">
-                        <label>Reason for Report</label>
+                        <label>Reason</label>
                         <select id="reportReason" required>
-                            <option value="">Select a reason...</option>
+                            <option value="">Select reason...</option>
                             <option value="inappropriate">Inappropriate Content</option>
                             <option value="harassment">Harassment</option>
                             <option value="spam">Spam</option>
-                            <option value="scam">Scam / Fraud</option>
-                            <option value="violation">Community Guidelines Violation</option>
+                            <option value="scam">Scam/Fraud</option>
+                            <option value="violation">Community Guidelines</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Additional Details</label>
-                        <textarea id="reportDetails" placeholder="Provide more details..."></textarea>
+                        <label>Details</label>
+                        <textarea id="reportDetails" placeholder="Additional details..."></textarea>
                     </div>
-                    <button type="submit" class="btn-report-submit">Submit Report</button>
+                    <button type="submit" class="btn-primary btn-full">Submit Report</button>
                 </form>
             </div>
         </div>
     </div>
 
     <!-- Tip Modal -->
-    <div class="modal tip-modal" id="tipModal">
+    <div class="modal" id="tipModal">
         <div class="modal-content glass">
             <div class="modal-header">
-                <h2>💰 Tip Coins</h2>
-                <button class="modal-close" onclick="closeTipModal()">×</button>
+                <h2>💰 Send Tip</h2>
+                <button class="modal-close" onclick="hideModal('tipModal')">×</button>
             </div>
             <div class="modal-body">
                 <div class="tip-amounts">
-                    <button class="tip-amount" onclick="selectTipAmount(10)">10 🪙</button>
-                    <button class="tip-amount" onclick="selectTipAmount(25)">25 🪙</button>
-                    <button class="tip-amount" onclick="selectTipAmount(50)">50 🪙</button>
-                    <button class="tip-amount" onclick="selectTipAmount(100)">100 🪙</button>
+                    <button class="tip-amount" onclick="selectTip(10)">10 🪙</button>
+                    <button class="tip-amount" onclick="selectTip(25)">25 🪙</button>
+                    <button class="tip-amount" onclick="selectTip(50)">50 🪙</button>
+                    <button class="tip-amount" onclick="selectTip(100)">100 🪙</button>
                 </div>
                 <div class="custom-tip">
                     <input type="number" id="customTipAmount" placeholder="Custom amount">
                 </div>
-                <button class="btn-send-tip" onclick="sendTip()">Send Tip</button>
+                <button class="btn-send-tip btn-full" onclick="sendTip()">Send Tip</button>
             </div>
         </div>
     </div>
 
-    <!-- Login Modal -->
-    <div class="modal login-modal" id="loginModal">
+    <!-- Create Stream Modal -->
+    <div class="modal" id="createStreamModal">
         <div class="modal-content glass">
             <div class="modal-header">
-                <h2>Login</h2>
-                <button class="modal-close" onclick="closeLoginModal()">×</button>
+                <h2>📡 Start Broadcasting</h2>
+                <button class="modal-close" onclick="hideModal('createStreamModal')">×</button>
             </div>
             <div class="modal-body">
-                <form id="loginForm">
+                <form onsubmit="createStream(event)">
                     <div class="form-group">
-                        <label>Username / Email</label>
-                        <input type="text" id="loginUsername" required>
+                        <label>Stream Title</label>
+                        <input type="text" id="streamTitleInput" placeholder="Enter stream title" required>
                     </div>
                     <div class="form-group">
+                        <label>Category</label>
+                        <select id="streamCategory">
+                            <option value="public">Public Stream</option>
+                            <option value="private">Private (Password Protected)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="passwordGroup" style="display:none;">
                         <label>Password</label>
-                        <input type="password" id="loginPassword" required>
+                        <input type="password" id="streamPassword" placeholder="Set password">
                     </div>
-                    <button type="submit" class="btn-primary">Login</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Signup Modal -->
-    <div class="modal signup-modal" id="signupModal">
-        <div class="modal-content glass">
-            <div class="modal-header">
-                <h2>Sign Up</h2>
-                <button class="modal-close" onclick="closeSignupModal()">×</button>
-            </div>
-            <div class="modal-body">
-                <form id="signupForm">
-                    <div class="form-group">
-                        <label>Username</label>
-                        <input type="text" id="signupUsername" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" id="signupEmail" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="signupPassword" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Confirm Password</label>
-                        <input type="password" id="signupConfirmPassword" required>
-                    </div>
-                    <div class="consent-checkbox">
-                        <input type="checkbox" id="signupConsent" required>
-                        <label for="signupConsent">I confirm I am 18+ and agree to <a href="#">Terms</a> & <a href="#">Privacy</a></label>
-                    </div>
-                    <button type="submit" class="btn-primary">Create Account</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Become Creator Modal -->
-    <div class="modal creator-modal" id="creatorModal">
-        <div class="modal-content glass">
-            <div class="modal-header">
-                <h2>🎥 Become a Creator</h2>
-                <button class="modal-close" onclick="closeCreatorModal()">×</button>
-            </div>
-            <div class="modal-body">
-                <div class="creator-benefits">
-                    <h3>Creator Benefits</h3>
-                    <ul>
-                        <li>💰 Earn from tips and private shows</li>
-                        <li>🏆 Build your fan base</li>
-                        <li>📊 Detailed analytics</li>
-                        <li>💳 Weekly payouts via PayPal/CashApp/Venmo</li>
-                    </ul>
-                </div>
-                <form id="creatorForm">
-                    <div class="form-group">
-                        <label>Stage Name</label>
-                        <input type="text" id="creatorStageName" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Upload Consent Form (Required)</label>
-                        <div class="file-upload-area small">
-                            <input type="file" id="consentUpload" accept=".pdf,.jpg,.png" required>
-                            <p>Upload signed model release</p>
-                        </div>
-                    </div>
-                    <div class="consent-checkbox">
-                        <input type="checkbox" id="creatorConsent" required>
-                        <label for="creatorConsent">I confirm I am 18+ and consent to perform</label>
-                    </div>
-                    <button type="submit" class="btn-primary">Apply as Creator</button>
+                    <button type="submit" class="btn-primary btn-full">Go Live</button>
                 </form>
             </div>
         </div>
